@@ -31,7 +31,7 @@ some material name, and assembles shapes/lights from the JSON.
 - `BinaryRaytracer` - returns a flat colour on hit; quick visibility test
 - `PhongRaytracer` - recursive Whitted-style with reflection / refraction;
   `max_depth` from `nbounces`
-- `Pathtracer` - Monte Carlo integrator with `n_samples` per pixel and
+- `Pathtracer` - Monte Carlo integrator with up to `n_samples` per pixel and
   recursive `trace_ray(Ray&, depth)`; computes direct lighting separately
   via `calculate_direct_lighting`
 
@@ -98,7 +98,7 @@ Top-level keys observed in `examples/` and `scripts/animation.py`:
 
 - `rendermode` - `"binary"` | `"phong"` | `"pathtracer"`
 - `nbounces` - recursion / path depth (phong & pathtracer)
-- `nsamples` - samples per pixel (pathtracer)
+- `nsamples` - most samples a pixel may take (pathtracer); smooth ones stop early
 - `camera` - object as described above
 - `scene.backgroundcolor` - `[r, g, b]`
 - `scene.lightsources` - list of lights (`pointlight`, `arealight`)

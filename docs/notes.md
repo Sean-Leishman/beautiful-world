@@ -17,8 +17,8 @@ Set via `"rendermode"` in the scene JSON:
 - `binary` - hit / no-hit colouring; fastest, useful as a sanity check.
 - `phong` - Whitted-style, supports reflection and refraction; `nbounces`
   controls recursion depth.
-- `pathtracer` - Monte Carlo with `nsamples` samples per pixel and `nbounces`
-  bounces. Direct lighting is computed separately
+- `pathtracer` - Monte Carlo with up to `nsamples` samples per pixel and
+  `nbounces` bounces. Direct lighting is computed separately
   (`Pathtracer::calculate_direct_lighting`).
 
 ## Things that look stale or inconsistent

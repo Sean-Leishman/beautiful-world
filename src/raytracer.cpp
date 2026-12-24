@@ -179,17 +179,46 @@ Ray PhongRaytracer::calculate_reflection_ray(Ray& ray, Intersection& hit_info)
   return Ray(hit_info.position + reflect_dir * 0.000001f, reflect_dir);
 }
 
-PPMColor Pathtracer::trace_ray(float x, float y)
+static PPMColor to_display(Vec3 light)
 {
-  Vec3 sum;
-  for (int i = 0; i < n_samples; i++)
-  {
-    Ray ray = camera->compute_ray(x, y);
-    sum = sum + trace_ray(ray, 0, true);
-  }
-  PPMColor color{sum / n_samples};
+  PPMColor color{light};
   color.clamp();
   return color.gamma_correct();
+}
+
+// Whether the likely error in a pixel's average is too small to see.
+static bool has_settled(float total, float total_squared, int taken)
+{
+  float mean = total / taken;
+  float variance = std::max(0.0f, total_squared / taken - mean * mean);
+  float brighter = mean + std::sqrt(variance / taken);
+  return to_display(Vec3{brighter, brighter, brighter}).r -
+             to_display(Vec3{mean, mean, mean}).r <
+         1.0f / 255;
+}
+
+PPMColor Pathtracer::trace_ray(float x, float y)
+{
+  // Light focused by glass is rare, so a pixel checked sooner can miss it and
+  // stop too dark.
+  constexpr int batch = 512;
+  Vec3 sum;
+  float total = 0, total_squared = 0;
+  int taken = 0;
+  while (taken < n_samples)
+  {
+    Ray ray = camera->compute_ray(x, y);
+    Vec3 light = trace_ray(ray, 0, true);
+    sum = sum + light;
+
+    float grey = (light.x + light.y + light.z) / 3;
+    total += grey;
+    total_squared += grey * grey;
+    ++taken;
+    if (taken % batch == 0 && has_settled(total, total_squared, taken))
+      break;
+  }
+  return to_display(sum / taken);
 }
 
 // count_emission is false after a diffuse bounce: the lights were sampled

@@ -5,8 +5,8 @@
 A C++20 ray tracer / path tracer that reads a JSON scene description and writes
 a PPM image. Internally the project is named `raucous_wart`. It supports three
 render modes: `binary` (visibility), `phong` (Whitted-style with reflection and
-refraction), and `pathtracer` (Monte Carlo with N samples per pixel and an area
-light). Spheres, triangles, and a BVH for intersection acceleration are
+refraction), and `pathtracer` (Monte Carlo with up to N samples per pixel
+and an area light). Spheres, triangles, and a BVH for intersection acceleration are
 implemented; OpenMP parallelises the per-pixel work.
 
 ## Tech stack
