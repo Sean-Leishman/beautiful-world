@@ -1,5 +1,6 @@
 #include "bvh.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -22,22 +23,6 @@ BVHTree::_buildBVH(std::vector<std::shared_ptr<Shape>> objects)
 
   auto [leftObjects, rightObjects] = split_objects(objects);
 
-  if (leftObjects.size() == 0 || rightObjects.size() == 0)
-  {
-    if (leftObjects.size() > 0)
-    {
-      auto node = std::make_unique<BVHNode>(std::move(leftObjects));
-      update_bounding_box(node.get());
-      return node;
-    }
-    else
-    {
-      auto node = std::make_unique<BVHNode>(std::move(rightObjects));
-      update_bounding_box(node.get());
-      return node;
-    }
-  }
-
   std::unique_ptr<BVHNode> leftChild = _buildBVH(std::move(leftObjects));
   std::unique_ptr<BVHNode> rightChild = _buildBVH(std::move(rightObjects));
 
@@ -55,9 +40,9 @@ void BVHTree::update_bounding_box(BVHNode* node)
     return;
 
   BoundingBox new_box;
-  new_box.max = {std::numeric_limits<float>::min(),
-                 std::numeric_limits<float>::min(),
-                 std::numeric_limits<float>::min()};
+  new_box.max = {std::numeric_limits<float>::lowest(),
+                 std::numeric_limits<float>::lowest(),
+                 std::numeric_limits<float>::lowest()};
   new_box.min = {std::numeric_limits<float>::max(),
                  std::numeric_limits<float>::max(),
                  std::numeric_limits<float>::max()};
@@ -85,37 +70,28 @@ void BVHTree::update_bounding_box(BVHNode* node)
 std::pair<BVHTree::Shapes, BVHTree::Shapes>
 BVHTree::split_objects(BVHTree::Shapes& objects)
 {
-  const char* axis = "xyz";
-
-  std::vector<float> centroids;
-
-  for (size_t i = 0; i < 3; ++i)
+  Vec3 lowest = objects[0]->bbox.centroid();
+  Vec3 highest = lowest;
+  for (const auto& obj : objects)
   {
-    centroids.reserve(objects.size());
-    for (const auto& obj : objects)
-    {
-      centroids.push_back(obj->bbox.centroid().get(axis[i]));
-    }
-
-    std::nth_element(centroids.begin(),
-                     centroids.begin() + centroids.size() / 2, centroids.end());
-    float median = centroids[centroids.size() / 2];
-
-    // Split objects into two groups based on the median
-    std::vector<std::shared_ptr<Shape>> leftObjects, rightObjects;
-    for (size_t j = 0; j < objects.size(); ++j)
-    {
-      if (objects[j]->bbox.centroid().get(axis[i]) < median)
-      {
-        leftObjects.push_back(std::move(objects[j]));
-      }
-      else
-      {
-        rightObjects.push_back(std::move(objects[j]));
-      }
-    }
-    return {std::move(leftObjects), std::move(rightObjects)};
+    lowest = lowest.min(obj->bbox.centroid());
+    highest = highest.max(obj->bbox.centroid());
   }
+
+  // Halve the objects along the axis they are most spread out on.
+  Vec3 spread = highest - lowest;
+  int axis = 0;
+  if (spread.get(1) > spread.get(axis))
+    axis = 1;
+  if (spread.get(2) > spread.get(axis))
+    axis = 2;
+
+  auto middle = objects.begin() + objects.size() / 2;
+  std::nth_element(
+      objects.begin(), middle, objects.end(),
+      [axis](const auto& a, const auto& b)
+      { return a->bbox.centroid().get(axis) < b->bbox.centroid().get(axis); });
+  return {Shapes(objects.begin(), middle), Shapes(middle, objects.end())};
 }
 
 bool BVHTree::intersectBVH(Ray& ray, Intersection& hit_info)
