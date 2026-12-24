@@ -92,9 +92,10 @@ class PPMColor
   PPMColor gamma_correct()
   {
     float gamma = 1.0f / 2.2f;
-    return PPMColor{static_cast<float>(pow(r, gamma)),
-                    static_cast<float>(pow(g, gamma)),
-                    static_cast<float>(pow(b, gamma))};
+    // Bright lights leave the tone curve above 1, which a PPM cannot store.
+    return PPMColor{std::min(1.0f, static_cast<float>(pow(r, gamma))),
+                    std::min(1.0f, static_cast<float>(pow(g, gamma))),
+                    std::min(1.0f, static_cast<float>(pow(b, gamma)))};
   }
 };
 

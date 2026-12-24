@@ -189,7 +189,7 @@ PPMColor Pathtracer::trace_ray(float x, float y)
   }
   PPMColor color{sum / n_samples};
   color.clamp();
-  return color;
+  return color.gamma_correct();
 }
 
 // count_emission is false after a diffuse bounce: the lights were sampled
