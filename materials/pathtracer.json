@@ -1,13 +1,13 @@
 {
   "nbounces":4,
-  "nsamples": 500,
+  "nsamples": 1000,
   "rendermode":"pathtracer",
   "camera":
   {
     "type":"pinhole",
     "width":1200,
     "height":800,
-    "position":[0.0, 1, -2],
+    "position":[1.0, 1, -2],
     "lookAt":[0.0, -0.1, 1.0],
     "upVector":[0.0, 1.0, 0.0],
     "fov":45.0,
@@ -21,8 +21,8 @@
         "type":"arealight",
         "position":[0, 2, 0],
         "normal": [0, -0.3, -0.1],
-        "size": [2,4,0],
-        "intensity":[30, 30, 30]
+        "size": [0.2,0.2,0],
+        "intensity":[13, 13, 13]
       },
       {
         "type":"ambientlight",

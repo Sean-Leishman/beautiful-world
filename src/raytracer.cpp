@@ -181,23 +181,20 @@ Ray PhongRaytracer::calculate_reflection_ray(Ray& ray, Intersection& hit_info)
 
 PPMColor Pathtracer::trace_ray(float x, float y)
 {
-  float sum_x = 0.0f, sum_y = 0.0f, sum_z = 0.0f;
-#pragma omp parallel for reduction(+ : sum_x, sum_y, sum_z)
+  Vec3 sum;
   for (int i = 0; i < n_samples; i++)
   {
     Ray ray = camera->compute_ray(x, y);
-    Vec3 color{trace_ray(ray, 0)};
-    sum_x += color.x;
-    sum_y += color.y;
-    sum_z += color.z;
+    sum = sum + trace_ray(ray, 0, true);
   }
-  Vec3 final_color{sum_x / n_samples, sum_y / n_samples, sum_z / n_samples};
-  PPMColor color{final_color};
+  PPMColor color{sum / n_samples};
   color.clamp();
   return color;
 }
 
-Vec3 Pathtracer::trace_ray(Ray& ray, int depth)
+// count_emission is false after a diffuse bounce: the lights were sampled
+// there, so a ray that then finds one by chance would count it twice.
+Vec3 Pathtracer::trace_ray(Ray& ray, int depth, bool count_emission)
 {
   if (depth >= max_depth)
     return Vec3{0.0f, 0.0f, 0.0f};
@@ -206,14 +203,51 @@ Vec3 Pathtracer::trace_ray(Ray& ray, int depth)
   if (!scene->intersect_bvh(ray, hit_info))
     return scene->bg_color.to_vec();
 
+  const auto& material = hit_info.object->material;
   Vec3 attenuation;
   Ray scattered;
 
-  if (hit_info.object->material->scatter(ray, hit_info, attenuation, scattered))
+  if (!material->scatter(ray, hit_info, attenuation, scattered))
+    return count_emission ? attenuation : Vec3();
+
+  if (material->is_reflective || material->is_refractive)
+    return attenuation * trace_ray(scattered, depth + 1, true);
+
+  if (material->texture->loaded)
   {
-    Vec3 indirect_light = trace_ray(scattered, depth + 1);
-    return attenuation * indirect_light;
+    Vec2 uv = hit_info.object->interpolate_uv(&hit_info);
+    attenuation = material->texture->get_color(uv.u, uv.v).to_vec();
   }
 
-  return attenuation;
+  Vec3 light = trace_ray(scattered, depth + 1, false);
+  // Reaching a light uses up a bounce, so nbounces limits this as well.
+  if (depth + 1 < max_depth)
+    light = light + calculate_direct_lighting(hit_info);
+  return attenuation * light;
+}
+
+Vec3 Pathtracer::calculate_direct_lighting(const Intersection& hit_info)
+{
+  Vec3 total;
+  if (scene->ambient_light)
+    total =
+        scene->ambient_light->intensity * scene->ambient_light->color.to_vec();
+
+  for (const auto& light : scene->lights)
+  {
+    Vec3 light_dir;
+    float distance;
+    Vec3 arriving = light->sample(hit_info.position, light_dir, distance);
+
+    float NdotL = hit_info.normal.dot(light_dir);
+    if (NdotL <= 0)
+      continue;
+
+    Ray shadow_ray{hit_info.position + light_dir * 0.0001f, light_dir};
+    shadow_ray.hit_distance = distance - 0.001f; // stop short of the light
+    Intersection blocker;
+    if (!scene->intersect_bvh(shadow_ray, blocker))
+      total = total + arriving * NdotL;
+  }
+  return total;
 }

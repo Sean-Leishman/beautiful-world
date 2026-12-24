@@ -182,16 +182,12 @@ void Renderer::load_lights(const nlohmann::json& lights)
       {
         std::unique_ptr<Material> mat =
             std::make_unique<EmissiveMaterial>(DiffuseMaterial(), area_light);
-        float radius = std::max({size[0], size[1], size[2], 0.3f});
-        new_shape = std::make_shared<Sphere>(Vec3{position}, radius,
-                                             std::move(mat));
+        new_shape = std::make_shared<Sphere>(
+            Vec3{position}, area_light.radius(), std::move(mat));
         scene.shapes.push_back(new_shape);
       }
-      else
-      {
-        new_light = std::make_shared<AreaLight>(std::move(area_light));
-        scene.lights.push_back(new_light);
-      }
+      new_light = std::make_shared<AreaLight>(std::move(area_light));
+      scene.lights.push_back(new_light);
     }
   }
 }

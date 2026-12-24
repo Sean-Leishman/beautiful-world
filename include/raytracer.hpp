@@ -54,6 +54,6 @@ class Pathtracer : public Raytracer
       : Raytracer(scene, camera), max_depth(nbounces), n_samples(n_samples) {};
 
   PPMColor trace_ray(float x, float y) override;
-  Vec3 trace_ray(Ray& ray, int depth);
-  Vec3 calculate_direct_lighting(Ray& ray, Intersection& hit_info);
+  Vec3 trace_ray(Ray& ray, int depth, bool count_emission);
+  Vec3 calculate_direct_lighting(const Intersection& hit_info);
 };
