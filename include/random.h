@@ -2,7 +2,12 @@
 
 #include <random>
 
-inline double random_double() { return rand() / (RAND_MAX + 1.0); }
+inline double random_double()
+{
+  // One generator per thread: rand() takes a global lock, so threads queue.
+  thread_local std::mt19937 rng{std::random_device{}()};
+  return std::uniform_real_distribution<double>{0.0, 1.0}(rng);
+}
 
 inline double random_double(double min, double max)
 {
