@@ -42,7 +42,8 @@ struct BoundingBox
     float t_min = std::max({tminv.x, tminv.y, tminv.z});
     float t_max = std::min({tmaxv.x, tmaxv.y, tmaxv.z});
 
-    return t_max >= t_min;
+    // Skip boxes behind the ray and those past the closest hit so far.
+    return t_max >= std::max(t_min, 0.0f) && t_min <= ray.hit_distance;
   }
   Vec3 centroid()
   {
