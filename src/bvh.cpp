@@ -172,7 +172,12 @@ bool BVHTree::intersectBVH(BVHNode* node, Ray& ray, const Vec3& inverse,
     return hit;
   }
 
-  bool hit_left = intersectBVH(node->left.get(), ray, inverse, hit_info);
-  bool hit_right = intersectBVH(node->right.get(), ray, inverse, hit_info);
-  return hit_left || hit_right;
+  // A hit in the nearer box often rules out the other one.
+  BVHNode* near = node->left.get();
+  BVHNode* far = node->right.get();
+  if ((far->bbox.centroid() - near->bbox.centroid()).dot(ray.direction) < 0)
+    std::swap(near, far);
+  bool hit_near = intersectBVH(near, ray, inverse, hit_info);
+  bool hit_far = intersectBVH(far, ray, inverse, hit_info);
+  return hit_near || hit_far;
 }
