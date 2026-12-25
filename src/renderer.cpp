@@ -7,6 +7,7 @@
 #include "json.hpp"
 #include "light.hpp"
 #include "material.hpp"
+#include "mesh.hpp"
 #include <atomic>
 #include <chrono>
 #include <filesystem>
@@ -233,6 +234,16 @@ void Renderer::load_shapes(const nlohmann::json& shapes)
       }
       new_shape = std::make_shared<Triangle>(Vec3{v0}, Vec3{v1}, Vec3{v2},
                                              std::move(material));
+    }
+    else if (type == "mesh")
+    {
+      std::filesystem::path path(std::filesystem::current_path());
+      path /= shape["file"].get<std::string>();
+      std::vector<float> position = shape["position"];
+
+      for (auto& triangle : load_obj(path, load_material(shape["material"]),
+                                     Vec3{position}, shape["scale"]))
+        scene.add_shape(triangle);
     }
 
     if (new_shape != nullptr)

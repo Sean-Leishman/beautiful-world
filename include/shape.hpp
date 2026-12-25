@@ -68,11 +68,11 @@ class Shape : public std::enable_shared_from_this<Shape>
 {
   private:
   public:
-  std::unique_ptr<Material> material;
+  std::shared_ptr<Material> material;
   BoundingBox bbox;
 
   Shape();
-  Shape(std::unique_ptr<Material> material);
+  Shape(std::shared_ptr<Material> material);
   virtual ~Shape() = default;
 
   virtual std::shared_ptr<const Shape> get_shared_ptr() const = 0;
@@ -139,9 +139,16 @@ class Triangle : public Shape
   Vec2 uv1;
   Vec2 uv2;
 
+  // Outward normals at the corners, for triangles that belong to a model.
+  bool has_normals = false;
+  Vec3 n0;
+  Vec3 n1;
+  Vec3 n2;
+
   public:
   Triangle();
-  Triangle(Vec3, Vec3, Vec3, std::unique_ptr<Material>);
+  Triangle(Vec3, Vec3, Vec3, std::shared_ptr<Material>);
+  void set_normals(const Vec3& at_v0, const Vec3& at_v1, const Vec3& at_v2);
 
   std::shared_ptr<const Shape> get_shared_ptr() const override
   {

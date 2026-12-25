@@ -10,7 +10,7 @@
 #define EPSILON 0.00000001f
 
 Shape::Shape() {};
-Shape::Shape(std::unique_ptr<Material> material)
+Shape::Shape(std::shared_ptr<Material> material)
     : material(std::move(material)) {};
 
 Sphere::Sphere(Vec3 center, float radius, std::unique_ptr<Material> material)
@@ -240,7 +240,7 @@ Triangle::Triangle()
 }
 
 Triangle::Triangle(Vec3 v0, Vec3 v1, Vec3 v2,
-                   std::unique_ptr<Material> material)
+                   std::shared_ptr<Material> material)
     : v0(v0), v1(v1), v2(v2), Shape(std::move(material))
 {
   uv0 = get_uv(v0);
@@ -252,6 +252,15 @@ Triangle::Triangle(Vec3 v0, Vec3 v1, Vec3 v2,
           Vec3{std::max({v0.x, v1.x, v2.x}), std::max({v0.y, v1.y, v2.y}),
                std::max({v0.z, v1.z, v2.z})}};
 };
+
+void Triangle::set_normals(const Vec3& at_v0, const Vec3& at_v1,
+                           const Vec3& at_v2)
+{
+  has_normals = true;
+  n0 = at_v0;
+  n1 = at_v1;
+  n2 = at_v2;
+}
 
 bool Triangle::intersect(const Ray& ray, float tmin, float tmax,
                          Intersection* intersection) const
@@ -287,6 +296,17 @@ bool Triangle::intersect(const Ray& ray, float tmin, float tmax,
     if (intersection->normal.dot(ray.direction) > 0)
     {
       intersection->normal = intersection->normal * -1;
+    }
+    if (has_normals)
+    {
+      Vec3 smooth = Vec3::normalize(n0 * (1 - u - v) + n1 * u + n2 * v);
+      intersection->inside = smooth.dot(intersection->normal) < 0;
+      if (intersection->inside)
+        smooth = smooth * -1;
+      // Near the outline a smooth normal can face away from the ray. The flat
+      // one never does.
+      if (smooth.dot(ray.direction) < 0)
+        intersection->normal = smooth;
     }
     intersection->object = get_shared_ptr();
     return true;

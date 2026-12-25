@@ -21,6 +21,9 @@ class Intersection
   float distance{};
   IntersectionType type;
   bool first_hit;
+  // Set when a ray hits a model from within. `normal` always faces the ray, so
+  // glass cannot tell from that.
+  bool inside{};
 
   std::shared_ptr<const Shape> object;
 

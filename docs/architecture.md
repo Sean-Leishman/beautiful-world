@@ -49,6 +49,11 @@ Polymorphic `Shape` base. JSON supports at least `sphere` and `triangle`
 (used heavily by `scripts/animation.py` for floors and walls). Cylinders may
 also be present - check `shape.cpp` to confirm.
 
+`mesh` loads an OBJ file as triangles that share one material (`src/mesh.cpp`).
+It takes `file` (relative to the working directory), `position`, `scale` and
+`material`. Corner normals in the file give smooth shading, and without them
+the faces are flat. Texture coordinates and `.mtl` files are ignored.
+
 ### Materials & textures (`include/material.hpp`)
 Phong-style parameters: `kd`, `ks`, `specularexponent`, `diffusecolor`,
 `specularcolor`, `isreflective`, `reflectivity`, `isrefractive`,

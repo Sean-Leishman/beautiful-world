@@ -172,6 +172,8 @@ bool RefractiveMaterial::scatter(Ray& ray, Intersection& hit_info,
     out_norm = hit_info.normal * -1;
     ir = refractive_index;
   }
+  if (hit_info.inside)
+    ir = refractive_index;
 
   double cos_theta = fmin((ray.direction * -1).dot(out_norm), 1.0);
   double sin_theta = sqrt(1.0 - cos_theta * cos_theta);
