@@ -87,6 +87,9 @@ Ray PRenderHole::compute_ray(float s, float t)
 
   ray_direction = Vec3::normalize(ray_direction);
 
-  return Ray{ray_origin, ray_direction};
+  Ray ray{ray_origin, ray_direction};
+  if (defocus)
+    ray.time = random_double();
+  return ray;
   // return Ray{position-position, ray_direction  + ray_origin};
 };

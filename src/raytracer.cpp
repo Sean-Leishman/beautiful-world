@@ -243,6 +243,9 @@ Vec3 Pathtracer::trace_ray(Ray& ray, int depth)
   if (!material->scatter(ray, hit_info, attenuation, scattered))
     return attenuation;
 
+  // The whole path sees the scene at one moment.
+  scattered.time = ray.time;
+
   if (material->texture->loaded && !material->is_reflective &&
       !material->is_refractive)
   {
@@ -295,6 +298,7 @@ Vec3 Pathtracer::calculate_direct_lighting(const Ray& ray,
 
     Ray shadow_ray{hit_info.position + light_dir * 0.0001f, light_dir};
     shadow_ray.hit_distance = distance - 0.001f; // stop short of the light
+    shadow_ray.time = ray.time;
     Intersection blocker;
     if (!scene->intersect_bvh(shadow_ray, blocker))
       total = total + arriving * share;

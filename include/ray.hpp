@@ -18,6 +18,8 @@ class Ray
   Vec3 origin;
   Vec3 direction;
   float hit_distance;
+  // When the ray flies, from 0 as the camera opens to 1 as it closes.
+  float time = 0;
   // Set when a surface sends the ray on. `chance` is how likely it was to pick
   // this direction, or 0 if it had no choice, as with a mirror.
   bool matte = false;

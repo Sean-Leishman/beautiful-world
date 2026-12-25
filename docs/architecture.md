@@ -56,6 +56,9 @@ It takes `file` (relative to the working directory), `position`, `scale` and
 `material`. Corner normals in the file give smooth shading, and without them
 the faces are flat. Texture coordinates and `.mtl` files are ignored.
 
+Any shape can have a `motion`, `[x, y, z]`, which is how far it slides while the
+camera is open. The path tracer blurs it, and the other modes show the start.
+
 ### Materials & textures (`include/material.hpp`)
 Phong-style parameters: `kd`, `ks`, `specularexponent`, `diffusecolor`,
 `specularcolor`, `isreflective`, `reflectivity`, `isrefractive`,

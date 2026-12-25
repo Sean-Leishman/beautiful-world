@@ -114,6 +114,27 @@ class Sphere : public Shape
   void transform(Mat4& view_matrix) override;
 };
 
+// Another shape, sliding by `motion` while the camera is open.
+class MovingShape : public Shape
+{
+  private:
+  std::shared_ptr<Shape> shape;
+  Vec3 motion;
+
+  public:
+  MovingShape(std::shared_ptr<Shape> shape, const Vec3& motion);
+
+  std::shared_ptr<const Shape> get_shared_ptr() const override
+  {
+    return shared_from_this();
+  }
+  Vec2 interpolate_uv(const Intersection* hit_info) const override;
+  bool intersect(const Ray& ray, float tmin, float tmax,
+                 Intersection* intersection) const override;
+  std::string name() const override { return "Moving " + shape->name(); };
+  void transform(Mat4& view_matrix) override { shape->transform(view_matrix); }
+};
+
 class Cylinder : public Shape
 {
   private:

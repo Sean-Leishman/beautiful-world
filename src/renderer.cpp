@@ -192,6 +192,16 @@ void Renderer::load_shapes(const nlohmann::json& shapes)
   {
     std::string type = shape["type"];
     std::shared_ptr<Shape> new_shape;
+    auto add = [&](std::shared_ptr<Shape> added)
+    {
+      if (shape.contains("motion"))
+      {
+        std::vector<float> motion = shape["motion"];
+        added = std::make_shared<MovingShape>(added, Vec3{motion});
+      }
+      scene.add_shape(added);
+    };
+
     if (type == "sphere")
     {
       std::vector<float> center = shape["center"];
@@ -243,12 +253,12 @@ void Renderer::load_shapes(const nlohmann::json& shapes)
 
       for (auto& triangle : load_obj(path, load_material(shape["material"]),
                                      Vec3{position}, shape["scale"]))
-        scene.add_shape(triangle);
+        add(triangle);
     }
 
     if (new_shape != nullptr)
     {
-      scene.shapes.push_back(new_shape);
+      add(new_shape);
     }
   }
 }

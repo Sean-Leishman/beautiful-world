@@ -81,6 +81,35 @@ void Sphere::transform(Mat4& view_matrix)
   center = center + view_matrix.translate();
 }
 
+MovingShape::MovingShape(std::shared_ptr<Shape> shape, const Vec3& motion)
+    : Shape(shape->material), shape(shape), motion(motion)
+{
+  bbox = shape->bbox;
+  bbox.expand_for({shape->bbox.min + motion, shape->bbox.max + motion});
+}
+
+bool MovingShape::intersect(const Ray& ray, float tmin, float tmax,
+                            Intersection* intersection) const
+{
+  // Moving the ray back is the same as moving the shape on.
+  Ray moved = ray;
+  moved.origin = ray.origin - motion * ray.time;
+  if (!shape->intersect(moved, tmin, tmax, intersection))
+    return false;
+
+  intersection->position = intersection->position + motion * ray.time;
+  intersection->time = ray.time;
+  intersection->object = get_shared_ptr();
+  return true;
+}
+
+Vec2 MovingShape::interpolate_uv(const Intersection* hit_info) const
+{
+  Intersection at_start = *hit_info;
+  at_start.position = hit_info->position - motion * hit_info->time;
+  return shape->interpolate_uv(&at_start);
+}
+
 Cylinder::Cylinder(Vec3 center, Vec3 axis, float radius, float height,
                    std::unique_ptr<Material> material)
     : Shape(std::move(material)), center(center), axis(Vec3::normalize(axis)),

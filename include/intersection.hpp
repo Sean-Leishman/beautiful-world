@@ -24,6 +24,7 @@ class Intersection
   // Set when a ray hits a model from within. `normal` always faces the ray, so
   // glass cannot tell from that.
   bool inside{};
+  float time{}; // copied from the ray by shapes that move
 
   std::shared_ptr<const Shape> object;
 
