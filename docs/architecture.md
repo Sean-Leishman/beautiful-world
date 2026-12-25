@@ -43,6 +43,8 @@ Holds shapes, lights, an ambient light, background colour, and a `BVHTree`.
 ### BVH (`include/bvh.hpp`, `src/bvh.cpp`)
 Bounding-volume hierarchy used by `Scene::intersect_bvh`. Built once in
 `Scene::build_bvh()` after all shapes are loaded.
+Each split is the one with the least box surface times objects, out of 16 slices
+along each axis.
 
 ### Shapes (`include/shape.hpp`, `src/shape.cpp`)
 Polymorphic `Shape` base. JSON supports at least `sphere` and `triangle`

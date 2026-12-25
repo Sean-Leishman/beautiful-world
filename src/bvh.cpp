@@ -40,12 +40,6 @@ void BVHTree::update_bounding_box(BVHNode* node)
     return;
 
   BoundingBox new_box;
-  new_box.max = {std::numeric_limits<float>::lowest(),
-                 std::numeric_limits<float>::lowest(),
-                 std::numeric_limits<float>::lowest()};
-  new_box.min = {std::numeric_limits<float>::max(),
-                 std::numeric_limits<float>::max(),
-                 std::numeric_limits<float>::max()};
 
   if (node->left)
   {
@@ -78,30 +72,81 @@ BVHTree::split_objects(BVHTree::Shapes& objects)
     highest = highest.max(obj->bbox.centroid());
   }
 
-  // Halve the objects along the axis they are most spread out on.
-  Vec3 spread = highest - lowest;
-  int axis = 0;
-  if (spread.get(1) > spread.get(axis))
-    axis = 1;
-  if (spread.get(2) > spread.get(axis))
-    axis = 2;
+  // Cut each axis into slices and try splitting between every two. A ray hits
+  // a box about as often as the box has surface, so the best split has the
+  // least surface times objects.
+  constexpr int slices = 16;
+  auto slice_of = [&](const std::shared_ptr<Shape>& object, int axis)
+  {
+    float along = object->bbox.centroid().get(axis) - lowest.get(axis);
+    float width = highest.get(axis) - lowest.get(axis);
+    return std::min(slices - 1, static_cast<int>(along / width * slices));
+  };
 
+  float best_cost = std::numeric_limits<float>::max();
+  int best_axis = -1;
+  int best_slice = 0;
+  for (int axis = 0; axis < 3; ++axis)
+  {
+    if (highest.get(axis) <= lowest.get(axis))
+      continue;
+
+    BoundingBox boxes[slices];
+    int counts[slices] = {};
+    for (const auto& object : objects)
+    {
+      int slice = slice_of(object, axis);
+      boxes[slice].expand_for(object->bbox);
+      ++counts[slice];
+    }
+
+    float right_costs[slices] = {};
+    BoundingBox box;
+    int count = 0;
+    for (int i = slices - 1; i > 0; --i)
+    {
+      box.expand_for(boxes[i]);
+      count += counts[i];
+      right_costs[i] = count > 0 ? count * box.surface() : 0;
+    }
+
+    box = BoundingBox();
+    count = 0;
+    for (int i = 0; i < slices - 1; ++i)
+    {
+      box.expand_for(boxes[i]);
+      count += counts[i];
+      if (count == 0 || count == static_cast<int>(objects.size()))
+        continue;
+      float cost = count * box.surface() + right_costs[i + 1];
+      if (cost < best_cost)
+      {
+        best_cost = cost;
+        best_axis = axis;
+        best_slice = i;
+      }
+    }
+  }
+
+  // Everything has the same middle, so no split is better than another.
   auto middle = objects.begin() + objects.size() / 2;
-  std::nth_element(
-      objects.begin(), middle, objects.end(),
-      [axis](const auto& a, const auto& b)
-      { return a->bbox.centroid().get(axis) < b->bbox.centroid().get(axis); });
+  if (best_axis >= 0)
+    middle =
+        std::partition(objects.begin(), objects.end(), [&](const auto& object)
+                       { return slice_of(object, best_axis) <= best_slice; });
   return {Shapes(objects.begin(), middle), Shapes(middle, objects.end())};
 }
 
 bool BVHTree::intersectBVH(Ray& ray, Intersection& hit_info)
 {
-  return intersectBVH(root.get(), ray, hit_info);
+  Vec3 inverse{1 / ray.direction.x, 1 / ray.direction.y, 1 / ray.direction.z};
+  return intersectBVH(root.get(), ray, inverse, hit_info);
 }
 
-bool BVHTree::intersectBVH(BVHNode* node, Ray& ray, Intersection& hit_info)
+bool BVHTree::intersectBVH(BVHNode* node, Ray& ray, const Vec3& inverse,
+                           Intersection& hit_info)
 {
-  if (!node || !node->bbox.intersect(ray))
+  if (!node || !node->bbox.intersect(ray, inverse))
     return false;
 
   if (node->is_leaf())
@@ -127,7 +172,7 @@ bool BVHTree::intersectBVH(BVHNode* node, Ray& ray, Intersection& hit_info)
     return hit;
   }
 
-  bool hit_left = intersectBVH(node->left.get(), ray, hit_info);
-  bool hit_right = intersectBVH(node->right.get(), ray, hit_info);
+  bool hit_left = intersectBVH(node->left.get(), ray, inverse, hit_info);
+  bool hit_right = intersectBVH(node->right.get(), ray, inverse, hit_info);
   return hit_left || hit_right;
 }

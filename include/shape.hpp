@@ -6,6 +6,8 @@
 #include "shape.hpp"
 #include "vector.hpp"
 
+#include <limits>
+
 struct Vec2
 {
   float u;
@@ -22,19 +24,20 @@ struct Vec2
 
 class Intersection;
 
+// Holds nothing until it is expanded.
 struct BoundingBox
 {
-  Vec3 min;
-  Vec3 max;
+  static constexpr float FAR = std::numeric_limits<float>::max();
+  Vec3 min{FAR, FAR, FAR};
+  Vec3 max{-FAR, -FAR, -FAR};
 
   static constexpr float EPSILON = 1e-8f;
 
-  bool intersect(const Ray& ray) const
+  // `inverse` is 1 / ray.direction, worked out once for the whole tree.
+  bool intersect(const Ray& ray, const Vec3& inverse) const
   {
-    Vec3 invDir = {1.0f / ray.direction.x, 1.0f / ray.direction.y,
-                   1.0f / ray.direction.z};
-    Vec3 t0 = (min - ray.origin) * invDir;
-    Vec3 t1 = (max - ray.origin) * invDir;
+    Vec3 t0 = (min - ray.origin) * inverse;
+    Vec3 t1 = (max - ray.origin) * inverse;
 
     Vec3 tminv = t0.min(t1);
     Vec3 tmaxv = t0.max(t1);
@@ -52,6 +55,12 @@ struct BoundingBox
         (min.y + max.y) / 2,
         (min.z + max.z) / 2,
     };
+  }
+
+  float surface() const
+  {
+    Vec3 size = max - min;
+    return 2 * (size.x * size.y + size.y * size.z + size.z * size.x);
   }
 
   void expand_for(const BoundingBox& b)
