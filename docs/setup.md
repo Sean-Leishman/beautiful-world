@@ -54,19 +54,16 @@ The binary takes two positional args: the input JSON and the output PPM.
 ./build/default/main examples/pathtracer_cornell.json output/cornell.ppm
 ```
 
-Convenience targets, which create `output/` and run the three examples:
+Convenience targets, which create `output/` and run the examples:
 
 ```bash
 make example-binary
 make example-phong
 make example-pathtracer
+make example-metal
+make example-chess
 make examples
 ```
-
-Note: the example targets pass paths starting with `/` (e.g.
-`/examples/simple_binary.json`). This is in the makefile as written; if a
-target fails to find the input, run the binary manually from the repo root
-with relative paths instead.
 
 ## Viewing PPM output
 

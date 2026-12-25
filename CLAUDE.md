@@ -32,7 +32,8 @@ implemented; OpenMP parallelises the per-pixel work.
   `include/light.hpp`, `include/camera.hpp`, `include/image.hpp`
 - `src/CMakeLists.txt` - builds everything in `src/*.cpp` into `raytracer_lib`
 - `examples/*.json` - canonical scene files (`simple_binary`, `phong_spheres`,
-  `pathtracer_cornell`)
+  `pathtracer_cornell`, `pathtracer_metal`, `pathtracer_chess`), with their models
+  and sky picture
 - `materials/` - extra hand-written scenes, textures (`*.ppm`), and reference
   renders (large; not all gitignored)
 - `archive/cmake.bash`, `archive/cmake_release.bash` - older build scripts that
@@ -56,6 +57,8 @@ make test
 make example-binary
 make example-phong
 make example-pathtracer
+make example-metal
+make example-chess
 make examples
 
 # Manual invocation
@@ -75,10 +78,8 @@ make lint              # format-check + tidy
   stale paths.
 - Compiler is pinned to `clang-21` in both `CMakeLists.txt` and presets;
   swapping to GCC would need edits.
-- `make example-*` targets pass paths with leading `/` (`/examples/...`,
-  `/output/...`) which look wrong but are how the makefile is written - run
-  from the repo root and they resolve as relative because of how the shell
-  joins them; flagged here because it is suspicious.
+- Paths in scene files (`texture`, `file`, `sky`) are relative to the working
+  directory, so run from the repo root.
 - `.clang-format` and `.clang-tidy` exist; respect them before editing source.
 - Source style: braces on own line (Allman-ish), `private:` indented inside
   classes (see `renderer.hpp`).

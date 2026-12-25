@@ -28,8 +28,6 @@ Set via `"rendermode"` in the scene JSON:
   flow is `make` (or `cmake --preset default`) producing `build/default/main`.
   The shell scripts now live in `archive/`.
 - `scripts/animation.py` hard-codes `./cmake-build-release/main`.
-- The `make example-*` targets pass `/examples/...` (leading slash). Confirm
-  whether they actually work from the repo root before relying on them.
 - README mentions clang++-14 as preferred, but `CMakeLists.txt` and presets
   pin clang-21. The CMake config is the source of truth.
 

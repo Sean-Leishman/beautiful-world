@@ -19,7 +19,7 @@ NC := \033[0m # No Color
 
 .PHONY: help configure build clean list-presets debug release release-lto test install
 .PHONY: format format-check tidy tidy-fix lint
-.PHONY: example-binary example-phong example-pathtracer examples
+.PHONY: example-binary example-phong example-pathtracer example-metal example-chess examples
 
 # Default target
 all: configure build
@@ -48,6 +48,8 @@ help:
 	@echo "  example-binary     - Render simple binary example"
 	@echo "  example-phong      - Render phong shading example"
 	@echo "  example-pathtracer - Render pathtracer Cornell box"
+	@echo "  example-metal      - Render metal balls, from rough to polished"
+	@echo "  example-chess      - Render chess pawns under a sky (the slowest)"
 	@echo "  examples           - Render all examples"
 	@echo ""
 	@echo "$(YELLOW)Environment variables:$(NC)"
@@ -124,17 +126,27 @@ OUTPUT_DIR := output
 example-binary: build
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "$(GREEN)Rendering binary example...$(NC)"
-	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main /examples/simple_binary.json /$(OUTPUT_DIR)/binary_output.ppm
+	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/simple_binary.json $(OUTPUT_DIR)/binary_output.ppm
 
 example-phong: build
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "$(GREEN)Rendering phong example...$(NC)"
-	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main /examples/phong_spheres.json /$(OUTPUT_DIR)/phong_output.ppm
+	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/phong_spheres.json $(OUTPUT_DIR)/phong_output.ppm
 
 example-pathtracer: build
 	@mkdir -p $(OUTPUT_DIR)
 	@echo "$(GREEN)Rendering pathtracer example...$(NC)"
-	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main /examples/pathtracer_cornell.json /$(OUTPUT_DIR)/pathtracer_output.ppm
+	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/pathtracer_cornell.json $(OUTPUT_DIR)/pathtracer_output.ppm
 
-examples: example-binary example-phong example-pathtracer
+example-metal: build
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "$(GREEN)Rendering metal example...$(NC)"
+	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/pathtracer_metal.json $(OUTPUT_DIR)/metal_output.ppm
+
+example-chess: build
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "$(GREEN)Rendering chess example...$(NC)"
+	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/pathtracer_chess.json $(OUTPUT_DIR)/chess_output.ppm
+
+examples: example-binary example-phong example-pathtracer example-metal example-chess
 	@echo "$(GREEN)All examples rendered to $(OUTPUT_DIR)/$(NC)"

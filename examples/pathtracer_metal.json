@@ -1,0 +1,166 @@
+{
+  "nbounces": 6,
+  "nsamples": 256,
+  "rendermode": "pathtracer",
+  "camera": {
+    "type": "pinhole",
+    "width": 900,
+    "height": 360,
+    "position": [0, 1.9, 6.4],
+    "lookAt": [0, 0.4, 0],
+    "upVector": [0, 1, 0],
+    "fov": 30.0,
+    "exposure": 0.0
+  },
+  "scene": {
+    "backgroundcolor": [0.22, 0.25, 0.31],
+    "lightsources": [
+      {
+        "type": "arealight",
+        "position": [-2.5, 5, 4],
+        "intensity": [16, 14.5, 12],
+        "normal": [0, -1, 0],
+        "size": [2.0, 2.0, 0]
+      },
+      {
+        "type": "arealight",
+        "position": [4, 4.5, 2.5],
+        "intensity": [6, 8, 12],
+        "normal": [0, -1, 0],
+        "size": [1.6, 1.6, 0]
+      }
+    ],
+    "shapes": [
+      {
+        "type": "mesh",
+        "file": "examples/models/board_light.obj",
+        "position": [0, 0, 0],
+        "scale": 1.5,
+        "material": {
+          "ks": 0.2,
+          "kd": 0.9,
+          "specularexponent": 40,
+          "diffusecolor": [0.8, 0.68, 0.5],
+          "specularcolor": [1, 1, 1],
+          "isreflective": false,
+          "reflectivity": 0.0,
+          "isrefractive": false,
+          "refractiveindex": 1.5
+        }
+      },
+      {
+        "type": "mesh",
+        "file": "examples/models/board_dark.obj",
+        "position": [0, 0, 0],
+        "scale": 1.5,
+        "material": {
+          "ks": 0.2,
+          "kd": 0.9,
+          "specularexponent": 40,
+          "diffusecolor": [0.16, 0.1, 0.07],
+          "specularcolor": [1, 1, 1],
+          "isreflective": false,
+          "reflectivity": 0.0,
+          "isrefractive": false,
+          "refractiveindex": 1.5
+        }
+      },
+      {
+        "type": "sphere",
+        "center": [-2.7, 0.5, 0],
+        "radius": 0.5,
+        "material": {
+          "ks": 0.2,
+          "kd": 0.9,
+          "specularexponent": 40,
+          "diffusecolor": [0.95, 0.72, 0.38],
+          "specularcolor": [1, 1, 1],
+          "isreflective": true,
+          "reflectivity": 0.5,
+          "isrefractive": false,
+          "refractiveindex": 1.5
+        }
+      },
+      {
+        "type": "sphere",
+        "center": [-1.62, 0.5, 0],
+        "radius": 0.5,
+        "material": {
+          "ks": 0.2,
+          "kd": 0.9,
+          "specularexponent": 40,
+          "diffusecolor": [0.95, 0.72, 0.38],
+          "specularcolor": [1, 1, 1],
+          "isreflective": true,
+          "reflectivity": 0.62,
+          "isrefractive": false,
+          "refractiveindex": 1.5
+        }
+      },
+      {
+        "type": "sphere",
+        "center": [-0.54, 0.5, 0],
+        "radius": 0.5,
+        "material": {
+          "ks": 0.2,
+          "kd": 0.9,
+          "specularexponent": 40,
+          "diffusecolor": [0.95, 0.72, 0.38],
+          "specularcolor": [1, 1, 1],
+          "isreflective": true,
+          "reflectivity": 0.74,
+          "isrefractive": false,
+          "refractiveindex": 1.5
+        }
+      },
+      {
+        "type": "sphere",
+        "center": [0.54, 0.5, 0],
+        "radius": 0.5,
+        "material": {
+          "ks": 0.2,
+          "kd": 0.9,
+          "specularexponent": 40,
+          "diffusecolor": [0.95, 0.72, 0.38],
+          "specularcolor": [1, 1, 1],
+          "isreflective": true,
+          "reflectivity": 0.84,
+          "isrefractive": false,
+          "refractiveindex": 1.5
+        }
+      },
+      {
+        "type": "sphere",
+        "center": [1.62, 0.5, 0],
+        "radius": 0.5,
+        "material": {
+          "ks": 0.2,
+          "kd": 0.9,
+          "specularexponent": 40,
+          "diffusecolor": [0.95, 0.72, 0.38],
+          "specularcolor": [1, 1, 1],
+          "isreflective": true,
+          "reflectivity": 0.9,
+          "isrefractive": false,
+          "refractiveindex": 1.5
+        }
+      },
+      {
+        "type": "sphere",
+        "center": [2.7, 0.5, 0],
+        "radius": 0.5,
+        "material": {
+          "ks": 0.2,
+          "kd": 0.9,
+          "specularexponent": 40,
+          "diffusecolor": [0.95, 0.72, 0.38],
+          "specularcolor": [1, 1, 1],
+          "isreflective": true,
+          "reflectivity": 0.95,
+          "isrefractive": false,
+          "refractiveindex": 1.5
+        }
+      }
+    ]
+  }
+}
