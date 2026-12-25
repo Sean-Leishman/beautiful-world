@@ -47,6 +47,14 @@ class Material
   virtual bool scatter(Ray& ray, Intersection& hit_info, Vec3& attenuation,
                        Ray& scattered) = 0;
   virtual bool get_new_ray(Ray&, Intersection&, Vec3&, Ray&) = 0;
+  // The share of light from light_dir that a rough reflection sends towards
+  // view_dir. `chance` is how likely scatter() is to pick light_dir for it.
+  virtual Vec3 reflect_light(const Vec3&, const Vec3&, const Vec3&,
+                             float& chance) const
+  {
+    chance = 0;
+    return {};
+  }
 };
 
 class DiffuseMaterial : public Material
@@ -67,14 +75,18 @@ class ReflectiveMaterial : public Material
   float metallic;
 
   Vec3 sample_ggx(const Vec3& normal, float alpha) const;
-  Vec3 fresnelSchlick(float cosTheta, const Vec3& F0) const;
+  Vec3 fresnelSchlick(float cosTheta) const;
   float smith_over_cos(float cos_theta, float alpha) const;
+  bool is_mirror() const { return reflectivity > 0.9; }
+  float alpha() const;
 
   public:
   ReflectiveMaterial() : metallic(0.1f) {};
   ReflectiveMaterial(const Material& mat);
   bool scatter(Ray& ray, Intersection& hit_info, Vec3& attenuation,
                Ray& scattered) override;
+  Vec3 reflect_light(const Vec3& normal, const Vec3& view_dir,
+                     const Vec3& light_dir, float& chance) const override;
   Vec3 emission() const override { return {}; };
   bool get_new_ray(Ray& ray, Intersection& hit_info, Vec3& attenuation,
                    Ray& scattered) override;

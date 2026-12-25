@@ -67,6 +67,20 @@ float AreaLight::radius() const
   return std::max({size.x, size.y, size.z, 0.3});
 }
 
+double AreaLight::cos_max(const Vec3& point) const
+{
+  Vec3 to_center = position - point;
+  double dist2 = to_center.dot(to_center);
+  double radius2 = radius() * radius();
+  // From outside, only the cone the sphere fills can reach it.
+  return dist2 > radius2 ? std::sqrt(1 - radius2 / dist2) : -1;
+}
+
+float AreaLight::chance(const Vec3& point) const
+{
+  return 1 / (2 * M_PI * (1 - cos_max(point)));
+}
+
 Vec3 AreaLight::sample(const Vec3& point, Vec3& direction,
                        float& distance) const
 {
@@ -75,9 +89,8 @@ Vec3 AreaLight::sample(const Vec3& point, Vec3& direction,
   double radius2 = radius() * radius();
   bool outside = dist2 > radius2;
 
-  // From outside, only the cone the sphere fills can reach it.
-  double cos_max = outside ? std::sqrt(1 - radius2 / dist2) : -1;
-  double cos_theta = 1 - random_double() * (1 - cos_max);
+  double cone = 1 - cos_max(point);
+  double cos_theta = 1 - random_double() * cone;
   double sin_theta = std::sqrt(std::max(0.0, 1 - cos_theta * cos_theta));
   double phi = 2 * M_PI * random_double();
 
@@ -93,7 +106,7 @@ Vec3 AreaLight::sample(const Vec3& point, Vec3& direction,
       std::sqrt(std::max(0.0, radius2 - dist2 * sin_theta * sin_theta));
   distance =
       std::sqrt(dist2) * cos_theta + (outside ? -half_chord : half_chord);
-  return intensity * (2 * (1 - cos_max));
+  return intensity * (2 * cone);
 }
 
 void AreaLight::transform(Mat4& view_matrix)
