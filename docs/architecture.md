@@ -61,6 +61,10 @@ Phong-style parameters: `kd`, `ks`, `specularexponent`, `diffusecolor`,
 `specularcolor`, `isreflective`, `reflectivity`, `isrefractive`,
 `refractiveindex`. Textures are PPM images loaded via the `textures` map.
 
+In the path tracer a reflective material is metal: `reflectivity` is how much it
+reflects and how polished it is, `specularcolor` tints the reflection, and
+`diffusecolor` is the colour of the rest.
+
 ### Lights (`include/light.hpp`)
 Point lights and area lights. An area light is a rectangle facing `normal` that
 shines from both faces. Facing up or down, `size` is its length along x and z;

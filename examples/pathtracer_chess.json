@@ -95,7 +95,7 @@
           "kd": 0.9,
           "specularexponent": 40,
           "diffusecolor": [0.95, 0.62, 0.25],
-          "specularcolor": [1, 1, 1],
+          "specularcolor": [0.95, 0.62, 0.25],
           "isreflective": true,
           "reflectivity": 0.8,
           "isrefractive": false,

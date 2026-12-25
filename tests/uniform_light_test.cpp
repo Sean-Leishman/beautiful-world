@@ -1,5 +1,6 @@
 // A white surface surrounded by even light sends on all it receives, so it
-// should look exactly as bright as the light.
+// should look exactly as bright as the light. A coloured one should look its
+// own colour.
 
 #include "material.hpp"
 #include "raytracer.hpp"
@@ -21,10 +22,11 @@ enum Lighting
   SKY,
 };
 
-static float brightness(std::unique_ptr<Material> material, float cos_view,
-                        Lighting lighting)
+static Vec3 look(std::unique_ptr<Material> material, const Vec3& color,
+                 float cos_view, Lighting lighting)
 {
-  material->diffuse_color = PPMColor(1.0f, 1.0f, 1.0f);
+  material->diffuse_color = PPMColor(color);
+  material->specular_color = PPMColor(color);
 
   Scene scene;
   if (lighting == LAMPS)
@@ -54,13 +56,20 @@ static float brightness(std::unique_ptr<Material> material, float cos_view,
 
   constexpr int samples = 100000;
   float offset = std::sqrt(1 - cos_view * cos_view);
-  double total = 0;
+  Vec3 total;
   for (int i = 0; i < samples; ++i)
   {
     Ray ray{Vec3(offset, 0.0f, 5.0f), Vec3(0.0f, 0.0f, -1.0f)};
-    total += pathtracer.trace_ray(ray, 0).x;
+    total = total + pathtracer.trace_ray(ray, 0);
   }
   return total / samples;
+}
+
+static float brightness(std::unique_ptr<Material> material, float cos_view,
+                        Lighting lighting)
+{
+  Vec3 white(1.0f, 1.0f, 1.0f);
+  return look(std::move(material), white, cos_view, lighting).x;
 }
 
 static bool check(const std::string& name, float value, float lowest)
@@ -108,5 +117,13 @@ int main()
       }
     }
   }
+
+  Vec3 gold(1.0f, 0.6f, 0.2f);
+  auto metal = std::make_unique<ReflectiveMaterial>();
+  metal->is_reflective = true;
+  metal->reflectivity = 0.95f;
+  Vec3 seen = look(std::move(metal), gold, 1, BACKGROUND);
+  ok &= check("green of gold metal", seen.y / gold.y, 1);
+  ok &= check("blue of gold metal", seen.z / gold.z, 1);
   return ok ? 0 : 1;
 }

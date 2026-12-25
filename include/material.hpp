@@ -75,7 +75,9 @@ class ReflectiveMaterial : public Material
   float metallic;
 
   Vec3 sample_ggx(const Vec3& normal, float alpha) const;
-  Vec3 fresnelSchlick(float cosTheta) const;
+  // How much light reflects, and the same tinted by specular_color.
+  float reflect_share(float cosTheta) const;
+  Vec3 reflect_color(float cosTheta) const;
   float smith_over_cos(float cos_theta, float alpha) const;
   bool is_mirror() const { return reflectivity > 0.9; }
   float alpha() const;

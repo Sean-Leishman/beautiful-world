@@ -82,18 +82,18 @@ bool ReflectiveMaterial::scatter(Ray& ray, Intersection& hit_info,
   const Vec3& normal = hit_info.normal;
   Vec3 view_dir = Vec3::normalize(ray.direction) * -1;
   Vec3 microfacet_normal = is_mirror() ? normal : sample_ggx(normal, alpha());
-  Vec3 F = fresnelSchlick(microfacet_normal.dot(view_dir));
 
-  // F of the light reflects and the rest scatters. A ray can only follow one,
-  // so each is divided by its chance of being picked.
-  float reflect_chance = (F.x + F.y + F.z) / 3;
+  // Some of the light reflects and the rest scatters. A ray can only follow
+  // one, so each is divided by its chance of being picked.
+  float cos_view = microfacet_normal.dot(view_dir);
+  float reflect_chance = reflect_share(cos_view);
   if (random_double() >= reflect_chance)
   {
     Vec3 matte_dir = Vec3::normalize(normal + random_unit_vector());
     scattered = {hit_info.position + matte_dir * 0.0001f, matte_dir};
     scattered.matte = true;
     scattered.chance = normal.dot(matte_dir) / M_PI;
-    attenuation = (F * -1 + 1) * diffuse_color.to_vec() / (1 - reflect_chance);
+    attenuation = diffuse_color.to_vec();
     return true;
   }
 
@@ -101,7 +101,7 @@ bool ReflectiveMaterial::scatter(Ray& ray, Intersection& hit_info,
   scattered = {hit_info.position + reflect_dir * 0.0001f, reflect_dir};
   if (is_mirror())
   {
-    attenuation = F / reflect_chance;
+    attenuation = reflect_color(cos_view) / reflect_chance;
     return true;
   }
 
@@ -124,24 +124,32 @@ Vec3 ReflectiveMaterial::reflect_light(const Vec3& normal, const Vec3& view_dir,
   Vec3 half_vector = Vec3::normalize(view_dir + light_dir);
   float NdotH = normal.dot(half_vector);
   float HdotV = half_vector.dot(view_dir);
-  Vec3 F = fresnelSchlick(HdotV);
 
   // GGX: how many microfacets face half_vector.
   float a = alpha();
   float denom = NdotH * NdotH * (a * a - 1) + 1;
   float D = a * a / (M_PI * denom * denom);
 
-  chance = D * NdotH / (4 * HdotV) * (F.x + F.y + F.z) / 3;
-  return F *
+  chance = D * NdotH / (4 * HdotV) * reflect_share(HdotV);
+  return reflect_color(HdotV) *
          (D * smith_over_cos(NdotV, a) * smith_over_cos(NdotL, a) * NdotL / 4);
 }
 
-// Schlick's Fresnel Approximation
-Vec3 ReflectiveMaterial::fresnelSchlick(float cosTheta) const
+// Schlick's Fresnel approximation: all light reflects at grazing angles.
+static float grazing(float cosTheta)
 {
-  Vec3 F0 = Vec3::mix(Vec3{reflectivity, reflectivity, reflectivity},
-                      diffuse_color.to_vec(), 0.1);
-  return F0 + (F0 * -1 + 1) * pow(1.0f - std::max(cosTheta, 0.0f), 5.0f);
+  return pow(1.0f - std::max(cosTheta, 0.0f), 5.0f);
+}
+
+float ReflectiveMaterial::reflect_share(float cosTheta) const
+{
+  return reflectivity + (1 - reflectivity) * grazing(cosTheta);
+}
+
+Vec3 ReflectiveMaterial::reflect_color(float cosTheta) const
+{
+  Vec3 face_on = specular_color.to_vec() * reflectivity;
+  return Vec3::mix(face_on, Vec3(1.0f, 1.0f, 1.0f), grazing(cosTheta));
 }
 
 // Smith's shadowing for GGX, divided by cos_theta so it is safe at grazing
