@@ -23,6 +23,14 @@ class Ray
   bool matte = false;
   float chance = 0;
 
+  // The surface that sent this ray also sampled the lights. This is the ray's
+  // share of the credit for finding one that fills `solid_angle`.
+  float light_share(float solid_angle) const
+  {
+    float ratio = chance * solid_angle;
+    return chance > 0 ? ratio / (1 + ratio) : 1;
+  }
+
   Ray();
   Ray(Vec3, Vec3);
 

@@ -10,16 +10,24 @@
 #include <iostream>
 #include <memory>
 #include <utility>
+#include <vector>
 
-// The even light comes from the background, or from lamps on every side, which
-// the path tracer samples directly.
+// The path tracer samples lamps and a sky picture directly, but not a plain
+// background.
+enum Lighting
+{
+  BACKGROUND,
+  LAMPS,
+  SKY,
+};
+
 static float brightness(std::unique_ptr<Material> material, float cos_view,
-                        bool lamp)
+                        Lighting lighting)
 {
   material->diffuse_color = PPMColor(1.0f, 1.0f, 1.0f);
 
   Scene scene;
-  if (lamp)
+  if (lighting == LAMPS)
   {
     Vec3 white(1.0f, 1.0f, 1.0f);
     Vec3 size(20.0f, 20.0f, 0.0f);
@@ -29,6 +37,10 @@ static float brightness(std::unique_ptr<Material> material, float cos_view,
       scene.add_area_light(AreaLight(side * 10.0f, white, side, size));
       scene.add_area_light(AreaLight(side * -10.0f, white, side, size));
     }
+  }
+  else if (lighting == SKY)
+  {
+    scene.set_sky(SkyLight(8, 4, std::vector(32, Vec3(1.0f, 1.0f, 1.0f))));
   }
   else
   {
@@ -62,22 +74,23 @@ static bool check(const std::string& name, float value, float lowest)
 int main()
 {
   bool ok = true;
-  for (bool lamp : {false, true})
+  for (auto [lighting, name] :
+       {std::pair{BACKGROUND, "background"}, {LAMPS, "lamps"}, {SKY, "sky"}})
   {
     for (float cos_view : {1.0f, 0.7f, 0.3f})
     {
-      std::string where =
-          (lamp ? " among lamps at cos " : " under sky at cos ") +
-          std::to_string(cos_view).substr(0, 3);
+      std::string where = std::string(" in ") + name + " at cos " +
+                          std::to_string(cos_view).substr(0, 3);
       ok &= check(
           "matte" + where,
-          brightness(std::make_unique<DiffuseMaterial>(), cos_view, lamp), 1);
+          brightness(std::make_unique<DiffuseMaterial>(), cos_view, lighting),
+          1);
 
       auto glass = std::make_unique<RefractiveMaterial>();
       glass->is_refractive = true;
       glass->refractive_index = 1.5f;
-      ok &= check("glass" + where, brightness(std::move(glass), cos_view, lamp),
-                  1);
+      ok &= check("glass" + where,
+                  brightness(std::move(glass), cos_view, lighting), 1);
 
       // Light that bounces between the tiny bumps on rough metal is not
       // followed, so rougher metal is allowed to be darker.
@@ -91,7 +104,7 @@ int main()
         metal->reflectivity = reflectivity;
         ok &=
             check("metal " + std::to_string(reflectivity).substr(0, 4) + where,
-                  brightness(std::move(metal), cos_view, lamp), lowest);
+                  brightness(std::move(metal), cos_view, lighting), lowest);
       }
     }
   }

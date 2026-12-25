@@ -310,6 +310,12 @@ int Renderer::load_file(const std::string& filename)
     raytracer =
         std::make_unique<Pathtracer>(&scene, &camera, nbounces, nsamples);
     camera.defocus = true;
+    if (scene_json.contains("sky"))
+    {
+      std::filesystem::path sky(std::filesystem::current_path());
+      sky /= scene_json["sky"].get<std::string>();
+      scene.set_sky(load_sky(sky));
+    }
   }
   else
   {

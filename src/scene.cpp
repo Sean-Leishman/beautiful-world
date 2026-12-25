@@ -43,6 +43,12 @@ void Scene::add_area_light(const AreaLight& light)
   }
 }
 
+void Scene::set_sky(const SkyLight& light)
+{
+  sky = std::make_shared<SkyLight>(light);
+  lights.push_back(sky);
+}
+
 bool Scene::intersect_bvh(const Ray& ray, Intersection& intersection)
 {
   Ray ray_copy = ray; // BVH traversal modifies ray.hit_distance

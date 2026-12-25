@@ -229,7 +229,12 @@ Vec3 Pathtracer::trace_ray(Ray& ray, int depth)
 
   Intersection hit_info;
   if (!scene->intersect_bvh(ray, hit_info))
-    return scene->bg_color.to_vec();
+  {
+    if (!scene->sky)
+      return scene->bg_color.to_vec();
+    return scene->sky->light_from(ray.direction) *
+           ray.light_share(scene->sky->solid_angle(ray.direction, 0));
+  }
 
   const auto& material = hit_info.object->material;
   Vec3 attenuation;

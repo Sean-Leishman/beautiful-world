@@ -64,6 +64,11 @@ Point lights and area lights. An area light is a rectangle facing `normal` that
 shines from both faces. Facing up or down, `size` is its length along x and z;
 otherwise it is width and height. The path tracer samples both kinds directly.
 
+### Sky (`include/sky.hpp`)
+`scene.sky` names a Radiance `.hdr` picture that surrounds the scene and lights
+it, in place of `backgroundcolor`. Path tracer only. Bright parts are sampled
+more often, so a small sun does not make the picture grainy.
+
 ### Camera (`include/camera.hpp`)
 Pinhole camera (`PRenderHole`). JSON fields: `width`, `height`, `position`,
 `lookAt`, `upVector`, `fov`, `exposure`, and optionally `aperture` and
@@ -111,5 +116,7 @@ Top-level keys observed in `examples/` and `scripts/animation.py`:
 - `nsamples` - most samples a pixel may take (pathtracer); smooth ones stop early
 - `camera` - object as described above
 - `scene.backgroundcolor` - `[r, g, b]`
+- `scene.sky` - optional `.hdr` file (pathtracer)
 - `scene.lightsources` - list of lights (`pointlight`, `arealight`)
-- `scene.shapes` - list of shapes with embedded `material`
+- `scene.shapes` - list of shapes (`sphere`, `cylinder`, `triangle`, `mesh`)
+  with embedded `material`

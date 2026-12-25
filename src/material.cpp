@@ -247,15 +247,9 @@ EmissiveMaterial::EmissiveMaterial(const Material& mat, const AreaLight& light)
 bool EmissiveMaterial::scatter(Ray& ray, Intersection& hit_info,
                                Vec3& attenuation, Ray& scattered)
 {
-  attenuation = light.intensity;
-  // The surface that sent the ray sampled the light as well, so the two share
-  // the credit.
-  if (ray.chance > 0)
-  {
-    float ratio =
-        ray.chance * light.solid_angle(ray.direction, hit_info.distance);
-    attenuation = attenuation * (ratio / (1 + ratio));
-  }
+  attenuation =
+      light.intensity *
+      ray.light_share(light.solid_angle(ray.direction, hit_info.distance));
   return false;
 }
 
