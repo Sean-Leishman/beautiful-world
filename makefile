@@ -19,7 +19,7 @@ NC := \033[0m # No Color
 
 .PHONY: help configure build clean list-presets debug release release-lto test install
 .PHONY: format format-check tidy tidy-fix lint
-.PHONY: example-binary example-phong example-pathtracer example-metal example-chess examples
+.PHONY: example-binary example-phong example-pathtracer example-metal example-chess example-motion examples
 
 # Default target
 all: configure build
@@ -50,6 +50,7 @@ help:
 	@echo "  example-pathtracer - Render pathtracer Cornell box"
 	@echo "  example-metal      - Render metal balls, from rough to polished"
 	@echo "  example-chess      - Render chess pawns under a sky (the slowest)"
+	@echo "  example-motion     - Render chess pieces blurred by motion"
 	@echo "  examples           - Render all examples"
 	@echo ""
 	@echo "$(YELLOW)Environment variables:$(NC)"
@@ -148,5 +149,10 @@ example-chess: build
 	@echo "$(GREEN)Rendering chess example...$(NC)"
 	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/pathtracer_chess.json $(OUTPUT_DIR)/chess_output.ppm
 
-examples: example-binary example-phong example-pathtracer example-metal example-chess
+example-motion: build
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "$(GREEN)Rendering motion example...$(NC)"
+	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/pathtracer_motion.json $(OUTPUT_DIR)/motion_output.ppm
+
+examples: example-binary example-phong example-pathtracer example-metal example-chess example-motion
 	@echo "$(GREEN)All examples rendered to $(OUTPUT_DIR)/$(NC)"
