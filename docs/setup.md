@@ -63,6 +63,8 @@ make example-pathtracer
 make example-metal
 make example-chess
 make example-motion
+make example-cloud
+make example-smoke
 make examples
 ```
 

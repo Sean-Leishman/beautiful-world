@@ -19,7 +19,7 @@ NC := \033[0m # No Color
 
 .PHONY: help configure build clean list-presets debug release release-lto test install
 .PHONY: format format-check tidy tidy-fix lint
-.PHONY: example-binary example-phong example-pathtracer example-metal example-chess example-motion examples
+.PHONY: example-binary example-phong example-pathtracer example-metal example-chess example-motion example-cloud example-smoke examples
 
 # Default target
 all: configure build
@@ -51,6 +51,8 @@ help:
 	@echo "  example-metal      - Render metal balls, from rough to polished"
 	@echo "  example-chess      - Render chess pawns under a sky (the slowest)"
 	@echo "  example-motion     - Render chess pieces blurred by motion"
+	@echo "  example-cloud      - Render a cloud over a chess board"
+	@echo "  example-smoke      - Render smoke rising from a pawn"
 	@echo "  examples           - Render all examples"
 	@echo ""
 	@echo "$(YELLOW)Environment variables:$(NC)"
@@ -154,5 +156,15 @@ example-motion: build
 	@echo "$(GREEN)Rendering motion example...$(NC)"
 	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/pathtracer_motion.json $(OUTPUT_DIR)/motion_output.ppm
 
-examples: example-binary example-phong example-pathtracer example-metal example-chess example-motion
+example-cloud: build
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "$(GREEN)Rendering cloud example...$(NC)"
+	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/pathtracer_cloud.json $(OUTPUT_DIR)/cloud_output.ppm
+
+example-smoke: build
+	@mkdir -p $(OUTPUT_DIR)
+	@echo "$(GREEN)Rendering smoke example...$(NC)"
+	./$(BUILD_DIR)/$(DEFAULT_PRESET)/main examples/pathtracer_smoke.json $(OUTPUT_DIR)/smoke_output.ppm
+
+examples: example-binary example-phong example-pathtracer example-metal example-chess example-motion example-cloud example-smoke
 	@echo "$(GREEN)All examples rendered to $(OUTPUT_DIR)/$(NC)"

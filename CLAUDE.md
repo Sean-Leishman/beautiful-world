@@ -33,7 +33,8 @@ implemented; OpenMP parallelises the per-pixel work.
 - `src/CMakeLists.txt` - builds everything in `src/*.cpp` into `raytracer_lib`
 - `examples/*.json` - canonical scene files (`simple_binary`, `phong_spheres`,
   `pathtracer_cornell`, `pathtracer_metal`, `pathtracer_chess`,
-  `pathtracer_motion`), with their models and sky picture
+  `pathtracer_motion`, `pathtracer_cloud`, `pathtracer_smoke`), with their
+  models and sky picture
 - `materials/` - extra hand-written scenes, textures (`*.ppm`), and reference
   renders (large; not all gitignored)
 - `archive/cmake.bash`, `archive/cmake_release.bash` - older build scripts that
@@ -60,6 +61,8 @@ make example-pathtracer
 make example-metal
 make example-chess
 make example-motion
+make example-cloud
+make example-smoke
 make examples
 
 # Manual invocation
