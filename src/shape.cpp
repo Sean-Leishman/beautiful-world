@@ -83,137 +83,78 @@ void Sphere::transform(Mat4& view_matrix)
 
 Cylinder::Cylinder(Vec3 center, Vec3 axis, float radius, float height,
                    std::unique_ptr<Material> material)
-    : Shape(std::move(material)), center(center), axis(axis), radius(radius),
-      height(height)
+    : Shape(std::move(material)), center(center), axis(Vec3::normalize(axis)),
+      radius(radius), height(height)
 {
-  Quaternion rotation = rotation_from_to(Vec3(0.0f, 1.0f, 0.0f), axis);
-  Vec3 min = Vec3{static_cast<float>(center.x - radius),
-                  static_cast<float>(center.y - height),
-                  static_cast<float>(center.z - radius)};
-  Vec3 max = Vec3{static_cast<float>(center.x + radius),
-                  static_cast<float>(center.y + height),
-                  static_cast<float>(center.z + radius)};
-  min = rotate_vector(min, rotation);
-  max = rotate_vector(max, rotation);
-  bbox = {min, max};
+  // How far the round part and the two ends reach along x, y and z.
+  auto reach = [&](double along)
+  { return height * std::abs(along) + radius * std::sqrt(1 - along * along); };
+  const Vec3& unit = this->axis;
+  Vec3 size(reach(unit.x), reach(unit.y), reach(unit.z));
+  bbox = {center - size, center + size};
 };
-// Add for rotated cylinders
 
-bool Cylinder::intersect_caps(const Vec3& origin, const Vec3& direction,
-                              float t, Intersection* intersection) const
-{
-  if (direction.y == 0)
-  {
-    return false;
-  }
-  float half_height = height;
-  float tt = (-height - origin.y) / direction.y;
-  if (tt > 0)
-  {
-    Vec3 p = origin + direction * tt;
-    if (p.x * p.x + p.z * p.z <= radius * radius)
-    {
-      intersection->position = p;
-      intersection->distance = tt;
-      intersection->normal =
-          (p.y > center.y) ? Vec3(0.0f, 1.0f, 0.0f) : Vec3(0.0f, -1.0f, 0.0f);
-      return true;
-    }
-  }
-
-  tt = (height - origin.y) / direction.y;
-  if (tt >= 0)
-  {
-    Vec3 p = origin + direction * tt;
-    if (p.x * p.x + p.z * p.z <= radius * radius)
-    {
-      intersection->position = p;
-      intersection->distance = tt;
-      intersection->normal =
-          (p.y > center.y) ? Vec3(0.0f, 1.0f, 0.0f) : Vec3(0.0f, -1.0f, 0.0f);
-      return true;
-    }
-  }
-  return false;
-}
+// The ray is inside while it is both within the round tube and between the two
+// flat ends, so it goes in at the later start and out at the earlier end.
 bool Cylinder::intersect(const Ray& ray, float tmin, float tmax,
                          Intersection* intersection) const
 {
-  Quaternion rotation = rotation_from_to(axis, Vec3(0.0f, 1.0f, 0.0f));
-  Vec3 oc = rotate_vector(ray.origin - center, rotation);
-  Vec3 transform_ray_dir = rotate_vector(ray.direction, rotation);
+  constexpr double FAR = std::numeric_limits<float>::max();
+  Vec3 from = ray.origin - center;
+  double from_along = from.dot(axis);
+  double direction_along = ray.direction.dot(axis);
+  Vec3 from_side = from - axis * from_along;
+  Vec3 direction_side = ray.direction - axis * direction_along;
 
-  Vec3 dir = Vec3::normalize(transform_ray_dir);
-  float a = dir.x * dir.x + dir.z * dir.z;
-  float b = 2.0f * (oc.x * dir.x + oc.z * dir.z);
-  float c = oc.x * oc.x + oc.z * oc.z - radius * radius;
-
-  // Interaction with infinite cylinder
-  float discriminant = b * b - 4 * a * c;
-  if (discriminant < 0)
+  double tube_in = -FAR, tube_out = FAR;
+  double a = direction_side.dot(direction_side);
+  double b = direction_side.dot(from_side);
+  double c = from_side.dot(from_side) - radius * radius;
+  if (a > EPSILON)
   {
-    return false; // No intersection
-  }
-
-  float sqrt_discriminant = sqrt(discriminant);
-  float t1 = (-b - sqrt_discriminant) / (2 * a);
-  float t2 = (-b + sqrt_discriminant) / (2 * a);
-
-  // Check if the intersections are within the bounds of the cylinder's height
-  float t = t1;
-  if (t < tmin || t > tmax)
-  {
-    t = t2;
-    if (t < tmin || t > tmax)
-    {
-      bool intersect = intersect_caps(oc, dir, t, intersection);
-      if (!intersect)
-        return false;
-      intersection->position =
-          rotate_vector(intersection->position, rotation) + center;
-      intersection->normal = rotate_vector(intersection->normal, rotation);
-      intersection->object = get_shared_ptr();
-      intersection->distance = t;
-      return true; // Both intersection points are out of bounds
-    }
-  }
-
-  // Get the intersection point
-  Vec3 point = ray.point_at_parameter(oc, transform_ray_dir, t);
-
-  float half_height = height;
-  if (point.y < -half_height || point.y > half_height)
-  {
-    bool intersect = intersect_caps(oc, dir, t, intersection);
-    if (!intersect)
+    double discriminant = b * b - a * c;
+    if (discriminant < 0)
       return false;
-    intersection->position =
-        rotate_vector(intersection->position, rotation) + center;
-    intersection->normal = rotate_vector(intersection->normal, rotation);
-    intersection->object = get_shared_ptr();
-    return true; // Both intersection points are out of bounds
+    tube_in = (-b - std::sqrt(discriminant)) / a;
+    tube_out = (-b + std::sqrt(discriminant)) / a;
   }
+  else if (c > 0)
+    return false; // runs alongside
 
-  // Calculate the normal at the intersection point
-  Vec3 normal = Vec3::normalize(point - center);
-  normal.y = 0;
+  double ends_in = -FAR, ends_out = FAR;
+  if (std::abs(direction_along) > EPSILON)
+  {
+    double near = -std::copysign(height, direction_along);
+    ends_in = (near - from_along) / direction_along;
+    ends_out = (-near - from_along) / direction_along;
+  }
+  else if (std::abs(from_along) > height)
+    return false; // passes over an end
 
-  point = rotate_vector(point, rotation.conjugate()) + center;
-  normal = rotate_vector(normal, rotation.conjugate());
+  double in = std::max(tube_in, ends_in);
+  double out = std::min(tube_out, ends_out);
+  if (in > out)
+    return false;
 
-  intersection->position = point;
-  intersection->normal = normal;
-  intersection->object = get_shared_ptr();
+  bool from_outside = in > tmin;
+  double t = from_outside ? in : out;
+  if (t <= tmin || t >= tmax)
+    return false;
+
+  bool on_tube = from_outside ? tube_in > ends_in : tube_out < ends_out;
+  double along = from_along + direction_along * t;
   intersection->distance = t;
+  intersection->position = ray.point_at_parameter(t);
+  intersection->normal = on_tube ? (from_side + direction_side * t) / radius
+                                 : axis * std::copysign(1.0, along);
+  intersection->object = get_shared_ptr();
   return true;
 }
 
 Vec2 Cylinder::interpolate_uv(const Intersection* hit_info) const
 {
   Quaternion rotation = rotation_from_to(axis, Vec3(0.0f, 1.0f, 0.0f));
-  Vec3 point = hit_info->position;
-  point = rotate_vector(point, rotation);
-  point = point - center;
+  Vec3 point = rotate_vector(hit_info->position - center, rotation);
   point = point * -1;
 
   float theta = atan2(point.z, point.x);

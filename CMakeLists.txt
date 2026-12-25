@@ -116,7 +116,7 @@ target_link_libraries(main PRIVATE raytracer_lib OpenMP::OpenMP_CXX)
 
 # Tests
 enable_testing()
-set(TESTS uniform_light_test lens_test mesh_test)
+set(TESTS uniform_light_test lens_test mesh_test cylinder_test)
 foreach(test ${TESTS})
     add_executable(${test} tests/${test}.cpp)
     target_link_libraries(${test} PRIVATE raytracer_lib)

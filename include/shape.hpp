@@ -131,7 +131,6 @@ class Cylinder : public Shape
   }
 
   Vec2 interpolate_uv(const Intersection* hit_info) const override;
-  bool intersect_caps(const Vec3&, const Vec3&, float, Intersection*) const;
   bool intersect(const Ray& ray, float tmin, float tmax,
                  Intersection* intersection) const override;
   std::string name() const override { return "Cylinder"; };
