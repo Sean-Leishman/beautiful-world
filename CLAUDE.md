@@ -49,6 +49,9 @@ make debug      # AddressSanitizer + UBSan
 make release
 make release-lto
 
+# Run the tests
+make test
+
 # Render an example scene
 make example-binary
 make example-phong

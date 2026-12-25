@@ -114,6 +114,12 @@ add_executable(main main.cpp)
 target_compile_features(main PRIVATE cxx_std_20)
 target_link_libraries(main PRIVATE raytracer_lib OpenMP::OpenMP_CXX)
 
+# Tests
+enable_testing()
+add_executable(uniform_light_test tests/uniform_light_test.cpp)
+target_link_libraries(uniform_light_test PRIVATE raytracer_lib)
+add_test(NAME uniform_light COMMAND uniform_light_test)
+
 # Enable LTO for Release builds if supported
 include(CheckIPOSupported)
 check_ipo_supported(RESULT ipo_supported OUTPUT ipo_error)
@@ -121,6 +127,7 @@ if(ipo_supported)
     if(CMAKE_BUILD_TYPE STREQUAL "Release")
         message(STATUS "LTO enabled for Release build")
         set_property(TARGET main PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
+        set_property(TARGET uniform_light_test PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
         set_property(TARGET raytracer_lib PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
     endif()
 else()

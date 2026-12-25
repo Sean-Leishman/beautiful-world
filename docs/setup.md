@@ -42,7 +42,7 @@ The resulting binary is at `build/default/main`.
 | `make release` | `release` | Release |
 | `make release-lto` | `release-lto` | Release + IPO/LTO |
 
-`make clean` removes `build/`.
+`make test` builds and runs the tests in `tests/`. `make clean` removes `build/`.
 
 ## Running a scene
 
@@ -81,7 +81,7 @@ Or `feh output/binary.ppm` works directly.
 ## Lint and format
 
 ```bash
-make format          # apply clang-format-21 to src/, include/, main.cpp
+make format          # apply clang-format-21 to src/, include/, tests/, main.cpp
 make format-check    # error if anything would change
 make tidy            # clang-tidy-21 against the default build's compile_commands.json
 make tidy-fix        # apply clang-tidy fixits

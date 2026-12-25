@@ -64,23 +64,20 @@ class DiffuseMaterial : public Material
 class ReflectiveMaterial : public Material
 {
   protected:
-  float roughness;
   float metallic;
 
-  Vec3 sample_ggx(const Vec3& normal, float roughness) const;
-  float ggxNDF(const Vec3& half_vector, const Vec3& normal) const;
+  Vec3 sample_ggx(const Vec3& normal, float alpha) const;
   Vec3 fresnelSchlick(float cosTheta, const Vec3& F0) const;
-  float geometrySchlickGGX(float NdotV) const;
+  float smith_over_cos(float cos_theta, float alpha) const;
 
   public:
-  ReflectiveMaterial() : roughness(0.5f), metallic(0.1f) {};
+  ReflectiveMaterial() : metallic(0.1f) {};
   ReflectiveMaterial(const Material& mat);
   bool scatter(Ray& ray, Intersection& hit_info, Vec3& attenuation,
                Ray& scattered) override;
   Vec3 emission() const override { return {}; };
   bool get_new_ray(Ray& ray, Intersection& hit_info, Vec3& attenuation,
                    Ray& scattered) override;
-  Vec3 calculate_color(Vec3&, Vec3&, Vec3&);
 };
 
 class RefractiveMaterial : public Material

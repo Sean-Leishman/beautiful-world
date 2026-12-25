@@ -6,7 +6,7 @@ CLANG_FORMAT ?= clang-format-21
 CLANG_TIDY ?= clang-tidy-21
 
 # Source directories
-SRC_DIRS := src include
+SRC_DIRS := src include tests
 # json.hpp is third-party, and clang-format needs over 10 GB of memory for it.
 SRC_FILES := $(shell find $(SRC_DIRS) \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) ! -name json.hpp 2>/dev/null)
 MAIN_FILES := main.cpp
@@ -80,6 +80,9 @@ release-lto:
 	@echo "$(GREEN)Configuring and building release with LTO$(NC)"
 	@cmake --preset release-lto
 	@cmake --build --preset release-lto
+
+test: build
+	@ctest --test-dir $(BUILD_DIR)/$(DEFAULT_PRESET) --output-on-failure
 
 clean:
 	@echo "$(YELLOW)Cleaning build directory$(NC)"

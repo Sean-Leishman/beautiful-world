@@ -45,18 +45,15 @@ bool DiffuseMaterial::get_new_ray(Ray& ray, Intersection& hit_info,
 }
 
 ReflectiveMaterial::ReflectiveMaterial(const Material& mat)
-    : Material(mat), roughness(0.2f), metallic(1.0f)
+    : Material(mat), metallic(1.0f)
 {
 }
 
-Vec3 ReflectiveMaterial::sample_ggx(const Vec3& normal, float roughness) const
+Vec3 ReflectiveMaterial::sample_ggx(const Vec3& normal, float alpha) const
 {
-  Vec3 rand = Vec3::normalize(Vec3::random());
-
-  float alpha = roughness * roughness;
-  float phi = 2.0 * M_PI * rand.x;
-  float theta =
-      acos(sqrt((1.0f - rand.y) / ((alpha * alpha - 1.0f) * rand.y + 1.0f)));
+  double u = random_double();
+  float phi = 2.0 * M_PI * random_double();
+  float theta = acos(sqrt((1.0 - u) / ((alpha * alpha - 1.0) * u + 1.0)));
 
   Vec3 h;
   h.x = cos(phi) * sin(theta);
@@ -74,33 +71,45 @@ Vec3 ReflectiveMaterial::sample_ggx(const Vec3& normal, float roughness) const
 bool ReflectiveMaterial::scatter(Ray& ray, Intersection& hit_info,
                                  Vec3& attenuation, Ray& scattered)
 {
-  Vec3 unit_dir = Vec3::normalize(ray.direction) * -1;
-  Vec3 microfacet_normal = sample_ggx(hit_info.normal, roughness);
-  // std::cout << "Dot: " << microfacet_normal.dot(hit_info.normal) << ",
-  // Normal: " << hit_info.normal << ", Microfacet: " << microfacet_normal <<
-  // "Roughness: " << roughness << std::endl;
+  const Vec3& normal = hit_info.normal;
+  Vec3 view_dir = Vec3::normalize(ray.direction) * -1;
+  float roughness = std::max(0.05f, 1 - reflectivity);
+  float alpha = roughness * roughness;
 
-  if (reflectivity > 0.9)
+  Vec3 microfacet_normal =
+      reflectivity > 0.9 ? normal : sample_ggx(normal, alpha);
+  float HdotV = std::max(microfacet_normal.dot(view_dir), 0.0f);
+
+  Vec3 albedo = diffuse_color.to_vec();
+  Vec3 F0 =
+      Vec3::mix(Vec3{reflectivity, reflectivity, reflectivity}, albedo, 0.1);
+  Vec3 F = fresnelSchlick(HdotV, F0);
+
+  // F of the light reflects and the rest scatters. A ray can only follow one,
+  // so each is divided by its chance of being picked.
+  float reflect_chance = (F.x + F.y + F.z) / 3;
+  Vec3 scatter_dir;
+  if (random_double() < reflect_chance)
   {
-    microfacet_normal = hit_info.normal;
+    scatter_dir = Vec3::reflect(ray.direction, microfacet_normal);
+    float NdotV = normal.dot(view_dir);
+    float NdotH = normal.dot(microfacet_normal);
+    float NdotL = normal.dot(scatter_dir);
+    attenuation = Vec3();
+    // The GGX distribution cancels, as it also picked the microfacet.
+    if (NdotL > 0)
+      attenuation =
+          F * (smith_over_cos(NdotV, alpha) * smith_over_cos(NdotL, alpha) *
+               NdotL * HdotV / (NdotH * reflect_chance));
+  }
+  else
+  {
+    scatter_dir = Vec3::normalize(normal + random_unit_vector());
+    attenuation = (F * -1 + 1) * albedo / (1 - reflect_chance);
   }
 
-  Vec3 scatter_dir = Vec3::reflect(ray.direction, microfacet_normal);
   scattered = {hit_info.position + scatter_dir * 0.0001f, scatter_dir};
-  Vec3 light_dir = scatter_dir;
-
-  attenuation = calculate_color(unit_dir, hit_info.normal, light_dir);
   return true;
-}
-
-float ReflectiveMaterial::ggxNDF(const Vec3& half_vector,
-                                 const Vec3& normal) const
-{
-  float alpha = roughness * roughness;
-  float alpha2 = alpha * alpha;
-  float NdotH = std::max(normal.dot(half_vector), 0.0f);
-  float denom = (NdotH * NdotH) * (alpha2 - 1.0) + 1.0;
-  return alpha2 / (M_PI * denom * denom);
 }
 
 // Schlick's Fresnel Approximation
@@ -109,47 +118,13 @@ Vec3 ReflectiveMaterial::fresnelSchlick(float cosTheta, const Vec3& F0) const
   return F0 + (F0 * -1 + 1) * pow(1.0f - cosTheta, 5.0f);
 }
 
-// Smith's Geometry Function
-float ReflectiveMaterial::geometrySchlickGGX(float NdotV) const
+// Smith's shadowing for GGX, divided by cos_theta so it is safe at grazing
+// angles.
+float ReflectiveMaterial::smith_over_cos(float cos_theta, float alpha) const
 {
-  float k = (roughness + 1.0f) * (roughness + 1.0f) / 8.0f;
-  return NdotV / (NdotV * (1.0f - k) + k);
-}
-
-Vec3 ReflectiveMaterial::calculate_color(Vec3& view_dir, Vec3& normal,
-                                         Vec3& scattered)
-{
-  roughness = std::max(0.05f, 1 - reflectivity);
-  Vec3 albedo = diffuse_color.to_vec();
-  Vec3 light_dir = Vec3::normalize(scattered);
-
-  Vec3 half_vector = Vec3::normalize(view_dir + light_dir);
-  float NdotV = std::max(normal.dot(view_dir), 0.0f);
-  float NdotL = std::max(normal.dot(light_dir), 0.0f);
-  float HdotV = std::max(half_vector.dot(view_dir), 0.0f);
-
-  float r0 = reflectivity;
-  Vec3 F0 = Vec3{r0, r0, r0};
-  F0 = Vec3::mix(F0, albedo, 0.1);
-  Vec3 F = fresnelSchlick(HdotV, F0);
-
-  float D = ggxNDF(half_vector, normal);
-  D = std::max(0.0f, std::min(5.0f, D));
-  float G = geometrySchlickGGX(NdotV) * geometrySchlickGGX(NdotL);
-
-  Vec3 nominator = F * D * G;
-  float denominator =
-      4.0f * NdotV * NdotL + 0.001f; // 0.001 to prevent division by zero
-
-  Vec3 specular = nominator / denominator;
-
-  // Combine specular and diffuse components
-  Vec3 kS = F.clamp();
-  Vec3 kD = Vec3{1.0, 1.0, 1.0} - kS;
-
-  Vec3 diffuse = kD * albedo / M_PI;
-
-  return (diffuse + specular) * NdotL;
+  float alpha2 = alpha * alpha;
+  return 2 /
+         (cos_theta + std::sqrt(alpha2 + (1 - alpha2) * cos_theta * cos_theta));
 }
 
 bool ReflectiveMaterial::get_new_ray(Ray& ray, Intersection& hit_info,
