@@ -7,7 +7,8 @@ CLANG_TIDY ?= clang-tidy-21
 
 # Source directories
 SRC_DIRS := src include
-SRC_FILES := $(shell find $(SRC_DIRS) -name '*.cpp' -o -name '*.hpp' -o -name '*.h' 2>/dev/null)
+# json.hpp is third-party, and clang-format needs over 10 GB of memory for it.
+SRC_FILES := $(shell find $(SRC_DIRS) \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) ! -name json.hpp 2>/dev/null)
 MAIN_FILES := main.cpp
 
 # Colors for output
