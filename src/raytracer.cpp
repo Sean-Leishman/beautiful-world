@@ -234,10 +234,8 @@ Vec3 Pathtracer::trace_ray(Ray& ray, int depth)
   Vec3 attenuation;
   Ray scattered;
 
-  // The lights were sampled at a matte bounce, so a ray that then finds one by
-  // chance would count it twice.
   if (!material->scatter(ray, hit_info, attenuation, scattered))
-    return ray.matte ? Vec3() : attenuation;
+    return attenuation;
 
   if (material->texture->loaded && !material->is_reflective &&
       !material->is_refractive)
@@ -281,13 +279,11 @@ Vec3 Pathtracer::calculate_direct_lighting(const Ray& ray,
     float reflect_chance;
     Vec3 reflected = hit_info.object->material->reflect_light(
         hit_info.normal, view_dir, light_dir, reflect_chance);
-    // A rough reflection can also find the light, so the two share the credit.
-    float light_chance = light->chance(hit_info.position);
-    if (light_chance > 0)
-      reflected = reflected * (light_chance / (light_chance + reflect_chance));
-
-    // sample() leaves out the pi that a matte surface divides by.
-    Vec3 share = matte * NdotL + reflected * M_PI;
+    // A bounce can also find the light, so the two share the credit.
+    float solid_angle = light->solid_angle(light_dir, distance);
+    Vec3 matte_share = matte * NdotL / (1 + NdotL / M_PI * solid_angle);
+    reflected = reflected * M_PI / (1 + reflect_chance * solid_angle);
+    Vec3 share = matte_share + reflected;
     if (share.dot(share) == 0)
       continue;
 

@@ -18,9 +18,8 @@ class Ray
   Vec3 origin;
   Vec3 direction;
   float hit_distance;
-  // Set when a surface sends the ray on. After a matte bounce the lights have
-  // already been sampled. `chance` is how likely a rough reflection was to pick
-  // this direction, or 0 if it was not a rough reflection.
+  // Set when a surface sends the ray on. `chance` is how likely it was to pick
+  // this direction, or 0 if it had no choice, as with a mirror.
   bool matte = false;
   float chance = 0;
 

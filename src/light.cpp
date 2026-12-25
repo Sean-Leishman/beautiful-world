@@ -42,13 +42,15 @@ Vec3 AmbientLight::get_position() { return position; }
 void AmbientLight::transform(Mat4&) { return; }
 
 AreaLight::AreaLight(Vec3 position, Vec3 intensity, Vec3 normal, Vec3 size)
-    : Light(position, intensity), normal(normal), size(size)
+    : Light(position, intensity), normal(Vec3::normalize(normal)), size(size)
 {
-  Vec3 axis = (fabs(normal.y) < 0.9999) ? Vec3(0.0f, 1.0f, 0.0f)
-                                        : Vec3(1.0f, 0.0f, 0.0f);
+  // Facing up or down, `size` is along x and z. Otherwise its second part is
+  // the height.
+  Vec3 axis = (fabs(this->normal.y) < 0.9999) ? Vec3(0.0f, 1.0f, 0.0f)
+                                              : Vec3(0.0f, 0.0f, 1.0f);
 
-  u = Vec3::normalize(normal.cross(axis));
-  v = normal.cross(u);
+  u = Vec3::normalize(this->normal.cross(axis));
+  v = this->normal.cross(u);
 }
 
 float AreaLight::compute_intensity(float) { return 0; }
@@ -62,51 +64,25 @@ Vec3 AreaLight::get_position()
   return position + (u * random_u) + (v * random_v);
 }
 
-float AreaLight::radius() const
+Vec3 AreaLight::at(float s, float t) const
 {
-  return std::max({size.x, size.y, size.z, 0.3});
+  return position + u * (s * size.x) + v * (t * size.y);
 }
 
-double AreaLight::cos_max(const Vec3& point) const
+float AreaLight::solid_angle(const Vec3& direction, float distance) const
 {
-  Vec3 to_center = position - point;
-  double dist2 = to_center.dot(to_center);
-  double radius2 = radius() * radius();
-  // From outside, only the cone the sphere fills can reach it.
-  return dist2 > radius2 ? std::sqrt(1 - radius2 / dist2) : -1;
-}
-
-float AreaLight::chance(const Vec3& point) const
-{
-  return 1 / (2 * M_PI * (1 - cos_max(point)));
+  // Both faces shine.
+  return fabs(normal.dot(direction)) * size.x * size.y / (distance * distance);
 }
 
 Vec3 AreaLight::sample(const Vec3& point, Vec3& direction,
                        float& distance) const
 {
-  Vec3 to_center = position - point;
-  double dist2 = to_center.dot(to_center);
-  double radius2 = radius() * radius();
-  bool outside = dist2 > radius2;
-
-  double cone = 1 - cos_max(point);
-  double cos_theta = 1 - random_double() * cone;
-  double sin_theta = std::sqrt(std::max(0.0, 1 - cos_theta * cos_theta));
-  double phi = 2 * M_PI * random_double();
-
-  Vec3 forward = Vec3::normalize(to_center);
-  Vec3 axis = (fabs(forward.y) < 0.9999) ? Vec3(0.0f, 1.0f, 0.0f)
-                                         : Vec3(1.0f, 0.0f, 0.0f);
-  Vec3 tangent = Vec3::normalize(forward.cross(axis));
-  Vec3 bitangent = forward.cross(tangent);
-  direction = tangent * (std::cos(phi) * sin_theta) +
-              bitangent * (std::sin(phi) * sin_theta) + forward * cos_theta;
-
-  double half_chord =
-      std::sqrt(std::max(0.0, radius2 - dist2 * sin_theta * sin_theta));
-  distance =
-      std::sqrt(dist2) * cos_theta + (outside ? -half_chord : half_chord);
-  return intensity * (2 * cone);
+  Vec3 to_light =
+      at(random_double(-0.5, 0.5), random_double(-0.5, 0.5)) - point;
+  distance = to_light.length();
+  direction = to_light / distance;
+  return intensity * (solid_angle(direction, distance) / M_PI);
 }
 
 void AreaLight::transform(Mat4& view_matrix)

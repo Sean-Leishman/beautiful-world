@@ -152,7 +152,6 @@ void Renderer::load_lights(const nlohmann::json& lights)
   {
     std::string type = light["type"];
     std::shared_ptr<Light> new_light;
-    std::shared_ptr<Shape> new_shape;
 
     if (type == "pointlight")
     {
@@ -179,15 +178,9 @@ void Renderer::load_lights(const nlohmann::json& lights)
       auto area_light = AreaLight(position, intensity, normal, size);
 
       if (input_render == "pathtracer")
-      {
-        std::unique_ptr<Material> mat =
-            std::make_unique<EmissiveMaterial>(DiffuseMaterial(), area_light);
-        new_shape = std::make_shared<Sphere>(
-            Vec3{position}, area_light.radius(), std::move(mat));
-        scene.shapes.push_back(new_shape);
-      }
-      new_light = std::make_shared<AreaLight>(std::move(area_light));
-      scene.lights.push_back(new_light);
+        scene.add_area_light(area_light);
+      else
+        scene.lights.push_back(std::make_shared<AreaLight>(area_light));
     }
   }
 }

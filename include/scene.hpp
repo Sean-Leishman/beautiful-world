@@ -22,6 +22,8 @@ class Scene
 
   Scene();
   void add_shape(std::shared_ptr<Shape> shape);
+  // Adds the light and a rectangle that rays can see and hit.
+  void add_area_light(const AreaLight& light);
 
   bool intersect(const Ray& ray, Intersection& hit_info);
   bool object_in_shadow(const Ray&, std::shared_ptr<const Shape>,

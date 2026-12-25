@@ -55,8 +55,9 @@ Phong-style parameters: `kd`, `ks`, `specularexponent`, `diffusecolor`,
 `refractiveindex`. Textures are PPM images loaded via the `textures` map.
 
 ### Lights (`include/light.hpp`)
-Point lights and area lights; the area light is what the path tracer samples
-for direct illumination.
+Point lights and area lights. An area light is a rectangle facing `normal` that
+shines from both faces. Facing up or down, `size` is its length along x and z;
+otherwise it is width and height. The path tracer samples both kinds directly.
 
 ### Camera (`include/camera.hpp`)
 Pinhole camera (`PRenderHole`). JSON fields: `width`, `height`, `position`,

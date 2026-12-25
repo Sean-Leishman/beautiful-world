@@ -34,6 +34,7 @@ bool DiffuseMaterial::scatter(Ray& ray, Intersection& hit_info,
 
   scattered = {hit_info.position + scatter_dir * 0.0001f, scatter_dir};
   scattered.matte = true;
+  scattered.chance = hit_info.normal.dot(scatter_dir) / M_PI;
   attenuation = diffuse_color.to_vec();
   return true;
 }
@@ -91,6 +92,7 @@ bool ReflectiveMaterial::scatter(Ray& ray, Intersection& hit_info,
     Vec3 matte_dir = Vec3::normalize(normal + random_unit_vector());
     scattered = {hit_info.position + matte_dir * 0.0001f, matte_dir};
     scattered.matte = true;
+    scattered.chance = normal.dot(matte_dir) / M_PI;
     attenuation = (F * -1 + 1) * diffuse_color.to_vec() / (1 - reflect_chance);
     return true;
   }
@@ -244,10 +246,14 @@ bool EmissiveMaterial::scatter(Ray& ray, Intersection& hit_info,
                                Vec3& attenuation, Ray& scattered)
 {
   attenuation = light.intensity;
-  // A rough reflection samples the lights as well, so the two share the credit.
+  // The surface that sent the ray sampled the light as well, so the two share
+  // the credit.
   if (ray.chance > 0)
-    attenuation =
-        attenuation * (ray.chance / (ray.chance + light.chance(ray.origin)));
+  {
+    float ratio =
+        ray.chance * light.solid_angle(ray.direction, hit_info.distance);
+    attenuation = attenuation * (ratio / (1 + ratio));
+  }
   return false;
 }
 

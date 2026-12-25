@@ -11,8 +11,8 @@
 #include <memory>
 #include <utility>
 
-// The even light comes from the background, or from a lamp around the scene,
-// which the path tracer samples directly.
+// The even light comes from the background, or from lamps on every side, which
+// the path tracer samples directly.
 static float brightness(std::unique_ptr<Material> material, float cos_view,
                         bool lamp)
 {
@@ -22,12 +22,13 @@ static float brightness(std::unique_ptr<Material> material, float cos_view,
   if (lamp)
   {
     Vec3 white(1.0f, 1.0f, 1.0f);
-    Vec3 size(10.0f, 10.0f, 0.0f);
-    AreaLight light(Vec3(), white, Vec3(0.0f, -1.0f, 0.0f), size);
-    scene.lights.push_back(std::make_shared<AreaLight>(light));
-    scene.add_shape(std::make_shared<Sphere>(
-        Vec3(), light.radius(),
-        std::make_unique<EmissiveMaterial>(DiffuseMaterial(), light)));
+    Vec3 size(20.0f, 20.0f, 0.0f);
+    for (Vec3 side : {Vec3(1.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f),
+                      Vec3(0.0f, 0.0f, 1.0f)})
+    {
+      scene.add_area_light(AreaLight(side * 10.0f, white, side, size));
+      scene.add_area_light(AreaLight(side * -10.0f, white, side, size));
+    }
   }
   else
   {
@@ -65,8 +66,9 @@ int main()
   {
     for (float cos_view : {1.0f, 0.7f, 0.3f})
     {
-      std::string where = (lamp ? " in a lamp at cos " : " under sky at cos ") +
-                          std::to_string(cos_view).substr(0, 3);
+      std::string where =
+          (lamp ? " among lamps at cos " : " under sky at cos ") +
+          std::to_string(cos_view).substr(0, 3);
       ok &= check(
           "matte" + where,
           brightness(std::make_unique<DiffuseMaterial>(), cos_view, lamp), 1);

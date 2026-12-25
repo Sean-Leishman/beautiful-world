@@ -22,12 +22,12 @@ class Light
   virtual float compute_intensity(float) = 0;
   virtual Vec3 get_position() = 0;
   // Picks a direction from `point` towards the light. Returns the light
-  // arriving along it, divided by the chance of picking that direction.
+  // arriving along it, divided by pi and the chance of picking that direction.
   virtual Vec3 sample(const Vec3& point, Vec3& direction,
                       float& distance) const;
-  // How likely sample() is to pick any one direction that reaches the light, or
-  // 0 if the light is a point that no other ray can hit.
-  virtual float chance(const Vec3&) const { return 0; }
+  // How large the light looks from `distance` away along `direction`, as a
+  // solid angle. sample() picks any one direction with a chance of 1 over this.
+  virtual float solid_angle(const Vec3&, float) const { return 0; }
   virtual void transform(Mat4&) = 0;
 };
 
@@ -64,14 +64,11 @@ class AreaLight : public Light
   AreaLight();
   AreaLight(Vec3 position, Vec3 intensity, Vec3 normal, Vec3 size);
 
-  // The path tracer draws an area light as a sphere of this radius.
-  float radius() const;
-  // Cosine of the angle from the middle of the light, seen from `point`, to its
-  // edge.
-  double cos_max(const Vec3& point) const;
+  // A point on the light. Its edges are at -0.5 and 0.5.
+  Vec3 at(float s, float t) const;
   Vec3 sample(const Vec3& point, Vec3& direction,
               float& distance) const override;
-  float chance(const Vec3& point) const override;
+  float solid_angle(const Vec3& direction, float distance) const override;
 
   float compute_intensity(float) override;
   Vec3 get_position() override;

@@ -32,6 +32,17 @@ void Scene::build_bvh() { bvh_tree.buildBVH(shapes); }
 
 void Scene::add_shape(std::shared_ptr<Shape> shape) { shapes.push_back(shape); }
 
+void Scene::add_area_light(const AreaLight& light)
+{
+  lights.push_back(std::make_shared<AreaLight>(light));
+  for (float side : {-0.5f, 0.5f})
+  {
+    add_shape(std::make_shared<Triangle>(
+        light.at(-0.5f, -0.5f), light.at(0.5f, 0.5f), light.at(side, -side),
+        std::make_unique<EmissiveMaterial>(DiffuseMaterial(), light)));
+  }
+}
+
 bool Scene::intersect_bvh(const Ray& ray, Intersection& intersection)
 {
   Ray ray_copy = ray; // BVH traversal modifies ray.hit_distance
