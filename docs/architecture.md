@@ -59,6 +59,14 @@ the faces are flat. Texture coordinates and `.mtl` files are ignored.
 Any shape can have a `motion`, `[x, y, z]`, which is how far it slides while the
 camera is open. The path tracer blurs it, and the other modes show the start.
 
+`cloud` is a cloud or smoke, in the path tracer only (`src/cloud.cpp`). `puffs`
+are balls, `[x, y, z, radius]`, and noise eats into them from the outside.
+`density` is how thick the middle is: light gets about `1 / density` deep before
+it hits something. `color` is the share of light sent on at each hit, and
+`forward`, from 0 to almost 1, is how much of it keeps its direction. Light
+bounces many times inside a white cloud, so `nbounces` needs to be around 100 or
+it comes out dark.
+
 ### Materials & textures (`include/material.hpp`)
 Phong-style parameters: `kd`, `ks`, `specularexponent`, `diffusecolor`,
 `specularcolor`, `isreflective`, `reflectivity`, `isrefractive`,

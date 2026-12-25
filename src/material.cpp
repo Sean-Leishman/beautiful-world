@@ -167,6 +167,54 @@ bool ReflectiveMaterial::get_new_ray(Ray& ray, Intersection& hit_info,
   return scatter(ray, hit_info, attenuation, scattered);
 }
 
+CloudMaterial::CloudMaterial(const PPMColor& color, float forward)
+    : forward(forward)
+{
+  diffuse_color = color;
+}
+
+// Henyey-Greenstein: how likely light is to turn by this angle.
+float CloudMaterial::spread(float cos_turn) const
+{
+  float g = forward;
+  return (1 - g * g) /
+         (4 * M_PI * std::pow(1 + g * g - 2 * g * cos_turn, 1.5f));
+}
+
+bool CloudMaterial::scatter(Ray& ray, Intersection& hit_info, Vec3& attenuation,
+                            Ray& scattered)
+{
+  float g = forward;
+  float u = random_double(-1, 1);
+  float cos_turn = u;
+  if (g > 0.001f)
+  {
+    float s = (1 - g * g) / (1 + g * u);
+    cos_turn = std::clamp((1 + g * g - s * s) / (2 * g), -1.0f, 1.0f);
+  }
+
+  Vec3 side = Vec3::normalize(ray.direction.cross(random_unit_vector()));
+  Vec3 direction = Vec3::normalize(ray.direction * cos_turn +
+                                   side * std::sqrt(1 - cos_turn * cos_turn));
+  scattered = {hit_info.position, direction};
+  scattered.chance = spread(cos_turn);
+  attenuation = diffuse_color.to_vec();
+  return true;
+}
+
+Vec3 CloudMaterial::reflect_light(const Vec3&, const Vec3& view_dir,
+                                  const Vec3& light_dir, float& chance) const
+{
+  chance = spread(-view_dir.dot(light_dir));
+  return diffuse_color.to_vec() * chance;
+}
+
+bool CloudMaterial::get_new_ray(Ray& ray, Intersection& hit_info,
+                                Vec3& attenuation, Ray& scattered)
+{
+  return scatter(ray, hit_info, attenuation, scattered);
+}
+
 RefractiveMaterial::RefractiveMaterial(const Material& mat) : Material(mat) {}
 bool RefractiveMaterial::scatter(Ray& ray, Intersection& hit_info,
                                  Vec3& attenuation, Ray& scattered)

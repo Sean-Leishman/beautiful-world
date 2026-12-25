@@ -33,8 +33,11 @@ struct BoundingBox
 
   static constexpr float EPSILON = 1e-8f;
 
-  // `inverse` is 1 / ray.direction, worked out once for the whole tree.
-  bool intersect(const Ray& ray, const Vec3& inverse) const
+  // How far along the ray it goes in and comes out. It misses if `leave` is
+  // less than `enter`. `inverse` is 1 / ray.direction, worked out once for the
+  // whole tree.
+  void crossing(const Ray& ray, const Vec3& inverse, float& enter,
+                float& leave) const
   {
     Vec3 t0 = (min - ray.origin) * inverse;
     Vec3 t1 = (max - ray.origin) * inverse;
@@ -42,11 +45,17 @@ struct BoundingBox
     Vec3 tminv = t0.min(t1);
     Vec3 tmaxv = t0.max(t1);
 
-    float t_min = std::max({tminv.x, tminv.y, tminv.z});
-    float t_max = std::min({tmaxv.x, tmaxv.y, tmaxv.z});
+    enter = std::max({tminv.x, tminv.y, tminv.z});
+    leave = std::min({tmaxv.x, tmaxv.y, tmaxv.z});
+  }
+
+  bool intersect(const Ray& ray, const Vec3& inverse) const
+  {
+    float enter, leave;
+    crossing(ray, inverse, enter, leave);
 
     // Skip boxes behind the ray and those past the closest hit so far.
-    return t_max >= std::max(t_min, 0.0f) && t_min <= ray.hit_distance;
+    return leave >= std::max(enter, 0.0f) && enter <= ray.hit_distance;
   }
   Vec3 centroid()
   {

@@ -281,10 +281,7 @@ Vec3 Pathtracer::calculate_direct_lighting(const Ray& ray,
     float distance;
     Vec3 arriving = light->sample(hit_info.position, light_dir, distance);
 
-    float NdotL = hit_info.normal.dot(light_dir);
-    if (NdotL <= 0)
-      continue;
-
+    float NdotL = std::max(hit_info.normal.dot(light_dir), 0.0f);
     float reflect_chance;
     Vec3 reflected = hit_info.object->material->reflect_light(
         hit_info.normal, view_dir, light_dir, reflect_chance);

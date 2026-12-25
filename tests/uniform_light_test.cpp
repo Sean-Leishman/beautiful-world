@@ -2,6 +2,7 @@
 // should look exactly as bright as the light. A coloured one should look its
 // own colour.
 
+#include "cloud.hpp"
 #include "material.hpp"
 #include "raytracer.hpp"
 #include "scene.hpp"
@@ -22,13 +23,9 @@ enum Lighting
   SKY,
 };
 
-static Vec3 look(std::unique_ptr<Material> material, const Vec3& color,
-                 float cos_view, Lighting lighting)
+// `scene` holds something of about radius 1 around the origin.
+static Vec3 look(Scene& scene, float cos_view, Lighting lighting)
 {
-  material->diffuse_color = PPMColor(color);
-  material->specular_color = PPMColor(color);
-
-  Scene scene;
   if (lighting == LAMPS)
   {
     Vec3 white(1.0f, 1.0f, 1.0f);
@@ -48,7 +45,6 @@ static Vec3 look(std::unique_ptr<Material> material, const Vec3& color,
   {
     scene.bg_color = PPMColor(1.0f, 1.0f, 1.0f);
   }
-  scene.add_shape(std::make_shared<Sphere>(Vec3(), 1.0f, std::move(material)));
   scene.build_bvh();
 
   PRenderHole camera;
@@ -63,6 +59,17 @@ static Vec3 look(std::unique_ptr<Material> material, const Vec3& color,
     total = total + pathtracer.trace_ray(ray, 0);
   }
   return total / samples;
+}
+
+static Vec3 look(std::unique_ptr<Material> material, const Vec3& color,
+                 float cos_view, Lighting lighting)
+{
+  material->diffuse_color = PPMColor(color);
+  material->specular_color = PPMColor(color);
+
+  Scene scene;
+  scene.add_shape(std::make_shared<Sphere>(Vec3(), 1.0f, std::move(material)));
+  return look(scene, cos_view, lighting);
 }
 
 static float brightness(std::unique_ptr<Material> material, float cos_view,
@@ -82,10 +89,20 @@ static bool check(const std::string& name, float value, float lowest)
 
 int main()
 {
+  std::vector<Puff> puff{{Vec3(0.013f, 0.017f, 0.011f), 1.0f}};
+  auto cloud = std::make_shared<Cloud>(
+      puff, 3,
+      std::make_shared<CloudMaterial>(PPMColor(1.0f, 1.0f, 1.0f), 0.6f));
+
   bool ok = true;
   for (auto [lighting, name] :
        {std::pair{BACKGROUND, "background"}, {LAMPS, "lamps"}, {SKY, "sky"}})
   {
+    Scene cloudy;
+    cloudy.add_shape(cloud);
+    ok &=
+        check(std::string("cloud in ") + name, look(cloudy, 1, lighting).x, 1);
+
     for (float cos_view : {1.0f, 0.7f, 0.3f})
     {
       std::string where = std::string(" in ") + name + " at cos " +

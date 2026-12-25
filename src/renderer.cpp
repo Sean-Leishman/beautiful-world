@@ -1,5 +1,6 @@
 #include "renderer.hpp"
 #include "camera.hpp"
+#include "cloud.hpp"
 #include "input.hpp"
 #include "scene.hpp"
 #include "shape.hpp"
@@ -254,6 +255,17 @@ void Renderer::load_shapes(const nlohmann::json& shapes)
       for (auto& triangle : load_obj(path, load_material(shape["material"]),
                                      Vec3{position}, shape["scale"]))
         add(triangle);
+    }
+    else if (type == "cloud" && input_render == "pathtracer")
+    {
+      std::vector<Puff> puffs;
+      for (const std::vector<float> puff : shape["puffs"])
+        puffs.push_back({Vec3(puff[0], puff[1], puff[2]), puff[3]});
+
+      new_shape = std::make_shared<Cloud>(
+          puffs, shape["density"],
+          std::make_shared<CloudMaterial>(PPMColor(shape["color"]),
+                                          shape["forward"]));
     }
 
     if (new_shape != nullptr)

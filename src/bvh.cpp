@@ -137,14 +137,14 @@ BVHTree::split_objects(BVHTree::Shapes& objects)
   return {Shapes(objects.begin(), middle), Shapes(middle, objects.end())};
 }
 
-bool BVHTree::intersectBVH(Ray& ray, Intersection& hit_info)
+bool BVHTree::intersectBVH(Ray& ray, Intersection& hit_info) const
 {
   Vec3 inverse{1 / ray.direction.x, 1 / ray.direction.y, 1 / ray.direction.z};
   return intersectBVH(root.get(), ray, inverse, hit_info);
 }
 
 bool BVHTree::intersectBVH(BVHNode* node, Ray& ray, const Vec3& inverse,
-                           Intersection& hit_info)
+                           Intersection& hit_info) const
 {
   if (!node || !node->bbox.intersect(ray, inverse))
     return false;

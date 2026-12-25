@@ -94,6 +94,26 @@ class ReflectiveMaterial : public Material
                    Ray& scattered) override;
 };
 
+// The droplets of a cloud or the soot in smoke. `forward` is how much light
+// carries on the way it was going, from 0 for evenly spread to almost 1.
+class CloudMaterial : public Material
+{
+  private:
+  float forward;
+
+  float spread(float cos_turn) const;
+
+  public:
+  CloudMaterial(const PPMColor& color, float forward);
+  bool scatter(Ray& ray, Intersection& hit_info, Vec3& attenuation,
+               Ray& scattered) override;
+  Vec3 reflect_light(const Vec3& normal, const Vec3& view_dir,
+                     const Vec3& light_dir, float& chance) const override;
+  Vec3 emission() const override { return {}; };
+  bool get_new_ray(Ray& ray, Intersection& hit_info, Vec3& attenuation,
+                   Ray& scattered) override;
+};
+
 class RefractiveMaterial : public Material
 {
   public:
