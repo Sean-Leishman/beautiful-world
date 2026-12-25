@@ -202,13 +202,14 @@ PPMColor Pathtracer::trace_ray(float x, float y)
   // Light focused by glass is rare, so a pixel checked sooner can miss it and
   // stop too dark.
   constexpr int batch = 512;
+  const float brightness = std::exp2(camera->exposure);
   Vec3 sum;
   float total = 0, total_squared = 0;
   int taken = 0;
   while (taken < n_samples)
   {
     Ray ray = camera->compute_ray(x, y);
-    Vec3 light = trace_ray(ray, 0);
+    Vec3 light = trace_ray(ray, 0) * brightness;
     sum = sum + light;
 
     float grey = (light.x + light.y + light.z) / 3;

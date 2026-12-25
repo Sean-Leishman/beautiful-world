@@ -20,11 +20,8 @@ class PRenderHole : public Camera
   Vec3 upVector;
   float fov;
 
-  float defocus_angle;
+  float aperture;
   float focus_dist;
-
-  Vec3 defocus_u;
-  Vec3 defocus_v;
 
   Vec3 right;
   Vec3 up;
@@ -50,7 +47,10 @@ class PRenderHole : public Camera
   bool defocus;
 
   PRenderHole();
-  PRenderHole(int, int, Vec3, Vec3, Vec3, float, float);
+  // `aperture` is the width of the lens, and 0 keeps everything sharp. Things
+  // `focus_dist` away are in focus.
+  PRenderHole(int width, int height, Vec3 position, Vec3 lookAt, Vec3 upVector,
+              float fov, float exposure, float aperture, float focus_dist);
 
   Ray compute_ray(float, float);
 
@@ -74,8 +74,8 @@ class PRenderHole : public Camera
 
   Vec3 defocus_disk_sample() const
   {
-    // Returns a random point in the camera defocus disk.
-    auto p = Vec3::random_in_unit_disk();
-    return (defocus_u * p.x) + (defocus_v * p.y);
+    // Returns a random point on the lens.
+    auto p = Vec3::random_in_unit_disk() * (aperture / 2);
+    return position + (right * p.x) + (up * p.y);
   }
 };

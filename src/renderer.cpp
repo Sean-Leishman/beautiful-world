@@ -261,9 +261,14 @@ int Renderer::load_file(const std::string& filename)
   auto fov = parser.get<float>("camera", "fov");
   auto exposure = parser.get<float>("camera", "exposure");
 
-  camera =
-      PRenderHole{image_width,    image_height, Vec3(position), Vec3(lookAt),
-                  Vec3(upVector), fov,          exposure};
+  auto camera_json = parser.get<nlohmann::json>("camera");
+  float aperture = camera_json.value("aperture", 0.0f);
+  float focus_distance = camera_json.value(
+      "focusDistance", (Vec3(position) - Vec3(lookAt)).length());
+
+  camera = PRenderHole{image_width,  image_height,   Vec3(position),
+                       Vec3(lookAt), Vec3(upVector), fov,
+                       exposure,     aperture,       focus_distance};
 
   auto scene_json = parser.get<nlohmann::json>("scene");
   auto bg = scene_json["backgroundcolor"];

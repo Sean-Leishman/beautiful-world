@@ -61,7 +61,11 @@ otherwise it is width and height. The path tracer samples both kinds directly.
 
 ### Camera (`include/camera.hpp`)
 Pinhole camera (`PRenderHole`). JSON fields: `width`, `height`, `position`,
-`lookAt`, `upVector`, `fov`, `exposure`.
+`lookAt`, `upVector`, `fov`, `exposure`, and optionally `aperture` and
+`focusDistance`. Only the path tracer uses these last three. `exposure` is in
+stops, so each step up doubles the light and 0 leaves it alone. `aperture` is
+the width of the lens in scene units and defaults to 0, where everything is
+sharp. `focusDistance` defaults to the distance to `lookAt`.
 
 ### Image (`include/image.hpp`)
 PPM writer. Format is plain ASCII / binary PPM - matches the `*.ppm`

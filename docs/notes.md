@@ -42,8 +42,6 @@ Set via `"rendermode"` in the scene JSON:
   schema for textures is not documented here. `materials/earth.ppm` and the
   `cornell.json` / `pathtracer.json` files in `materials/` are good examples.
 - BVH construction strategy (`src/bvh.cpp`) - SAH? Median split? Not checked.
-- Tone mapping / exposure: camera has an `exposure` field but how it is
-  applied is in `src/renderer.cpp` / `src/image.cpp`.
 - spdlog: `cmake/Findspdlog.cmake` exists but is not obviously used in the
   top-level CMakeLists; might be a leftover or used conditionally inside
   `src/`.
