@@ -246,7 +246,10 @@ Vec3 Pathtracer::trace_ray(Ray& ray, int depth)
     attenuation = material->texture->get_color(uv.u, uv.v).to_vec();
   }
 
-  Vec3 light = attenuation * trace_ray(scattered, depth + 1);
+  Vec3 light;
+  // A rough reflection can point into the surface, where its light is lost.
+  if (attenuation.dot(attenuation) > 0)
+    light = attenuation * trace_ray(scattered, depth + 1);
   // Reaching a light uses up a bounce, so nbounces limits this as well.
   if (depth + 1 < max_depth)
     light = light + calculate_direct_lighting(

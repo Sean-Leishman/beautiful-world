@@ -116,7 +116,7 @@ Vec3 ReflectiveMaterial::reflect_light(const Vec3& normal, const Vec3& view_dir,
   chance = 0;
   float NdotV = normal.dot(view_dir);
   float NdotL = normal.dot(light_dir);
-  if (is_mirror() || NdotL <= 0)
+  if (is_mirror() || NdotL <= 0 || NdotV <= 0)
     return {};
 
   Vec3 half_vector = Vec3::normalize(view_dir + light_dir);
